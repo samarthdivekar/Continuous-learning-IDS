@@ -247,3 +247,75 @@ def data_summary(dataset: str = "cicids2017"):
             "task_categories": meta["task_categories"], "feature_columns": meta["feature_columns"],
             "clean_stats": meta.get("clean_stats"), "counts": _records(counts), "segments": _records(segs),
             "flow_sample_fraction": cfg["preprocessing"].get("flow_sample_fraction", 1.0)}
+
+
+# ---------------------------------------------------------------- final research questions
+# The final-submission experiments (scripts/final_chain.ps1, scripts/spread_chain.ps1): every panel reads the
+# mean / std / per-seed files the experiment scripts wrote. A section that has not run yet comes back with
+# "available": false (never a 404), so the tab can show "not run yet" for it while the others render.
+FINAL_RQ1 = ["gnn_ewc_replay", "ffnn_ewc_replay", "ffnn_ctx_ewc_replay", "xgboost_replay", "xgboost_ctx_replay",
+             "gnn_joint", "ffnn_ctx_joint", "xgboost_joint"]
+FINAL_RQ3 = ["gnn_ewc_replay", "gnn_replay", "gnn_derpp", "gnn_lwf"]
+FINAL_ABLATION = ["gnn_ewc_replay", "ffnn_ewc_replay", "ffnn_ctx_ewc_replay"]
+
+
+def _final_rows(base: Path, folder: str, models: list[str]) -> list[dict] | None:
+    """Last-task macro-F1 (mean, std), retention and FPR per model from <folder>/summary.csv + summary_std.csv."""
+    f, fs = base / folder / "summary.csv", base / folder / "summary_std.csv"
+    if not f.exists():
+        return None
+    mean = pd.read_csv(f)
+    std = pd.read_csv(fs) if fs.exists() else None
+    if "ip_mode" in mean:
+        mean = mean[mean["ip_mode"].fillna("none") == "none"]
+        if std is not None and "ip_mode" in std:
+            std = std[std["ip_mode"].fillna("none") == "none"]
+    rows = []
+    for m in models:
+        x = mean[mean["model"] == m]
+        if x.empty:
+            continue
+        last = x[x["after_task"] == x["after_task"].max()].iloc[0]
+        s = std[(std["model"] == m) & (std["after_task"] == last["after_task"])] if std is not None else pd.DataFrame()
+        rows.append({"model": m, "n_seeds": int(last["n_seeds"]) if "n_seeds" in last else None,
+                     "macro_f1": last["macro_f1_seen"],
+                     "macro_f1_std": s["macro_f1_seen"].iloc[0] if len(s) else None,
+                     "retention": last["retention_rate"], "fpr": last["fpr_seen"]})
+    return _records(pd.DataFrame(rows)) if rows else None
+
+
+def _section(needs, **parts) -> dict:
+    """`needs`: the part(s) that only the final experiments produce; without them the panel has nothing new to show."""
+    return {"available": all(parts.get(k) for k in needs), **parts}
+
+
+def _has(rows, models) -> list | None:
+    """rows, if any of `models` is among them (e.g. the host-context models in a folder that predates them)."""
+    return rows if rows and any(r["model"] in models for r in rows) else None
+
+
+@router.get("/final")
+def final(dataset: str = "cicids2017"):
+    """Final research questions: graph vs host context (seen and unseen attacks), shortcut features, attacker
+    spread, the degree node feature, and published continual-learning baselines."""
+    m, b = _check(dataset, "multiclass"), _check(dataset, "binary")
+    spread = m / "attacker_spread_seeds" / "summary.csv"
+    stats = RESULTS / "stats" / "comparisons.csv"
+    unseen = {name: (_records(pd.read_csv(b / name / "summary.csv")) if (b / name / "summary.csv").exists() else None)
+              for name in ("loao_seeds", "loao_ctx_seeds")}
+    return {
+        "dataset": dataset,
+        "rq1_seen": _section(["interleaved"],
+                             interleaved=_has(_final_rows(m, "continual", FINAL_RQ1), FINAL_RQ1[2:5]),
+                             temporal=_has(_final_rows(m, "continual_temporal", FINAL_RQ1), FINAL_RQ1[2:5])),
+        "rq1_unseen": _section(["context"], graph=unseen["loao_seeds"], context=unseen["loao_ctx_seeds"]),
+        "rq2_shortcut": _section(["no_shortcuts"], all_features=_final_rows(m, "continual_temporal", FINAL_ABLATION),
+                                 no_shortcuts=_final_rows(m, "continual_temporal_noshortcut", FINAL_ABLATION)),
+        "rq2_spread": _section(["rows"], rows=_records(pd.read_csv(spread)) if spread.exists() else None),
+        "rq2_degree": _section(["without_degree"], with_degree=_final_rows(m, "continual_temporal", ["gnn_ewc_replay"]),
+                               without_degree=_final_rows(m, "continual_temporal_nodegree", ["gnn_ewc_replay"])),
+        "rq3": _section(["interleaved"],
+                        interleaved=_has(_final_rows(m, "continual", FINAL_RQ3), FINAL_RQ3[2:]),
+                        temporal=_has(_final_rows(m, "continual_temporal", FINAL_RQ3), FINAL_RQ3[2:])),
+        "stats": _section(["rows"], rows=_records(pd.read_csv(stats)) if stats.exists() else None),
+    }
