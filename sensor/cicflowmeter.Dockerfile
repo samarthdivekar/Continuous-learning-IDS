@@ -9,11 +9,15 @@
 
 # Ubuntu (glibc), not Alpine: the bundled libjnetpcap.so is a glibc build and fails to load on musl.
 FROM eclipse-temurin:8-jdk-jammy AS builder
-RUN apt-get update && apt-get install -y --no-install-recommends git libpcap-dev && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends git curl libpcap-dev && rm -rf /var/lib/apt/lists/*
 ARG COMMIT=e3bb9ce18d349ffb274d3bea05bf80f37eabec46
 RUN git clone https://github.com/GintsEngelen/CICFlowMeter.git /CICFlowMeter \
  && cd /CICFlowMeter && git checkout --quiet "$COMMIT"
 WORKDIR /CICFlowMeter
+# The Gradle wrapper's own (Java 8) downloader fails to follow the redirect to GitHub's release-asset host on some
+# networks ("Connection refused"), while curl follows it fine: fetch the pinned distribution with curl and point
+# the wrapper at the local copy. Build-stage only: the runtime image below is unaffected.
+RUN curl -fsSL --retry 5 -o /tmp/gradle-4.2-all.zip https://services.gradle.org/distributions/gradle-4.2-all.zip  && sed -i 's#^distributionUrl=.*#distributionUrl=file\:///tmp/gradle-4.2-all.zip#' gradle/wrapper/gradle-wrapper.properties
 # installDist lays out the distribution tree (bin/cfm, lib/, lib/native) without building the zip,
 # whose duplicate entries Ubuntu's unzip rejects as a possible zip bomb
 RUN ./gradlew --no-daemon installDist
