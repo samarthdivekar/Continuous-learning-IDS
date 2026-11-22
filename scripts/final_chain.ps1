@@ -4,6 +4,8 @@
 # Re-running skips steps whose marker file already exists.
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\final_chain.ps1
+#   ... -Only "loao17_42,nodeg17t" -WaitPid 1234   (only these steps, after process 1234 exits: a second GPU lane)
+param([string]$Only = "", [int]$WaitPid = 0)
 $ErrorActionPreference = "Continue"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
@@ -41,15 +43,12 @@ $plan = @(
      args = "-m experiments.run_loao --dataset cicids2017 --label-mode binary --seed 44 --out-name loao_ctx_seed44 --models ffnn_ctx_naive xgboost_ctx_static" },
   # RQ2c: the graph without the degree node feature (temporal, 5 seeds)
   @{ id = "nodeg17t";  done = "$M17\continual_temporal_nodegree\seed46\final_predictions_gnn_ewc_replay.parquet";
-     args = "-m experiments.run_continual --dataset cicids2017 --label-mode multiclass --set $T graph.node_features=constant --seeds 42 43 44 45 46 --out-name continual_temporal_nodegree --no-checkpoints --models gnn_ewc_replay" },
-  # RQ3: five seeds for the interleaved headline table, and for the context models beside it
-  @{ id = "seeds17";   done = "$M17\continual\seed46\final_predictions_gnn_ewc_replay.parquet";
-     args = "-m experiments.run_continual --dataset cicids2017 --label-mode multiclass --seeds 45 46 --no-checkpoints" },
-  @{ id = "more17";    done = "$M17\continual\seed46\final_predictions_xgboost_ctx_replay.parquet";
-     args = "-m experiments.run_continual --dataset cicids2017 --label-mode multiclass --seeds 45 46 --no-checkpoints --models $CTX gnn_lwf gnn_derpp" }
+     args = "-m experiments.run_continual --dataset cicids2017 --label-mode multiclass --set $T graph.node_features=constant --seeds 42 43 44 45 46 --out-name continual_temporal_nodegree --no-checkpoints --models gnn_ewc_replay" }
 )
 
-"[$(Get-Date -Format HH:mm:ss)] FINAL CHAIN START ($($plan.Count) steps)" | Add-Content $steps
+if ($Only) { $ids = $Only -split ","; $plan = @($plan | Where-Object { $ids -contains $_.id }) }
+if ($WaitPid) { while (Get-Process -Id $WaitPid -ErrorAction SilentlyContinue) { Start-Sleep 30 } }
+"[$(Get-Date -Format HH:mm:ss)] FINAL CHAIN START ($($plan.Count) steps$(if ($Only) { ": $Only" }))" | Add-Content $steps
 $i = 0
 foreach ($s in $plan) {
   $i++
