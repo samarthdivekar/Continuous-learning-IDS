@@ -7,17 +7,18 @@ Do not edit by hand — rerun the experiments and this script instead.
 
 ### cicids2017 — multiclass — task sequence (interleaved split, test, mean ± std over seeds [42, 43, 44])
 
-| Model | EWC λ / γ | Accuracy (seen) | Macro-F1 (seen) | Retention (task-1 recall) | FPR | BWT (category recall) |
-|---|---|---|---|---|---|---|
-| XGBoost static | – | 0.756 ± 0.000 | 0.231 ± 0.000 | 1.000 ± 0.000 | 0.00% ± 0.00 | 0.000 |
-| GNN naive retrain | – | 0.861 ± 0.021 | 0.289 ± 0.017 | 0.000 ± 0.000 | 0.45% ± 0.22 | -0.830 |
-| **GNN + EWC + replay (ours)** | 10 / 0.9 | 0.994 ± 0.005 | 0.964 ± 0.020 | 1.000 ± 0.000 | 0.07% ± 0.01 | -0.021 |
-| FFNN + EWC + replay (ablation) | 10 / 0.9 | 0.991 ± 0.000 | 0.928 ± 0.020 | 1.000 ± 0.000 | 0.04% ± 0.01 | -0.029 |
-| FFNN naive retrain | – | 0.850 ± 0.023 | 0.308 ± 0.024 | 0.000 ± 0.000 | 0.06% ± 0.03 | -0.890 |
-| GNN + EWC only | 100 / 0.9 | 0.874 ± 0.001 | 0.300 ± 0.001 | 0.000 ± 0.000 | 0.37% ± 0.06 | -0.828 |
-| GNN + replay only | – | 0.988 ± 0.006 | 0.948 ± 0.016 | 1.000 ± 0.000 | 0.12% ± 0.05 | -0.040 |
-| GNN joint retrain (upper bound, not continual) | – | 0.998 ± 0.003 | 0.951 ± 0.015 | 1.000 ± 0.000 | 0.06% ± 0.01 | 0.031 |
-| FFNN joint retrain (upper bound, not continual) | – | 0.993 ± 0.001 | 0.955 ± 0.012 | 1.000 ± 0.000 | 0.03% ± 0.01 | -0.020 |
+| Model | Seeds | EWC λ / γ | Accuracy (seen) | Macro-F1 (seen) | Retention (task-1 recall) | FPR | BWT (category recall) |
+|---|---|---|---|---|---|---|---|
+| XGBoost static | 3 | – | 0.756 ± 0.000 | 0.231 ± 0.000 | 1.000 ± 0.000 | 0.00% ± 0.00 | 0.000 |
+| GNN naive retrain | 3 | – | 0.861 ± 0.021 | 0.289 ± 0.017 | 0.000 ± 0.000 | 0.45% ± 0.22 | -0.830 |
+| **GNN + EWC + replay (ours)** | 3 | 10 / 0.9 | 0.994 ± 0.005 | 0.964 ± 0.020 | 1.000 ± 0.000 | 0.07% ± 0.01 | -0.021 |
+| FFNN + EWC + replay (ablation) | 3 | 10 / 0.9 | 0.991 ± 0.000 | 0.928 ± 0.020 | 1.000 ± 0.000 | 0.04% ± 0.01 | -0.029 |
+| FFNN naive retrain | 3 | – | 0.850 ± 0.023 | 0.308 ± 0.024 | 0.000 ± 0.000 | 0.06% ± 0.03 | -0.890 |
+| GNN + EWC only | 3 | 100 / 0.9 | 0.874 ± 0.001 | 0.300 ± 0.001 | 0.000 ± 0.000 | 0.37% ± 0.06 | -0.828 |
+| GNN + replay only | 3 | – | 0.988 ± 0.006 | 0.948 ± 0.016 | 1.000 ± 0.000 | 0.12% ± 0.05 | -0.040 |
+| GNN joint retrain (upper bound, not continual) | 3 | – | 0.998 ± 0.003 | 0.951 ± 0.015 | 1.000 ± 0.000 | 0.06% ± 0.01 | 0.031 |
+| FFNN joint retrain (upper bound, not continual) | 3 | – | 0.993 ± 0.001 | 0.955 ± 0.012 | 1.000 ± 0.000 | 0.03% ± 0.01 | -0.020 |
+| GNN + EWC + replay, topology-augmented (appendix) | 3 | 10 / 0.9 | 0.996 ± 0.000 | 0.906 ± 0.043 | 1.000 ± 0.000 | 0.12% ± 0.07 | -0.135 |
 
 Task order: BruteForce → DoS → WebAttack → Infiltration → Botnet → PortScan → DDoS. Metrics after the final task; 'seen' = test windows of all tasks.
 
@@ -50,17 +51,17 @@ Task order: BruteForce → DoS → WebAttack → Infiltration → Botnet → Por
 
 ### cicids2017 — binary — task sequence (interleaved split, test, mean ± std over seeds [42, 43, 44])
 
-| Model | EWC λ / γ | Accuracy (seen) | Macro-F1 (seen) | Retention (task-1 recall) | FPR | BWT (category recall) |
-|---|---|---|---|---|---|---|
-| XGBoost static | – | 0.756 ± 0.000 | 0.443 ± 0.000 | 1.000 ± 0.000 | 0.00% ± 0.00 | 0.000 |
-| GNN naive retrain | – | 0.968 ± 0.016 | 0.955 ± 0.023 | 0.755 ± 0.422 | 0.34% ± 0.03 | -0.305 |
-| **GNN + EWC + replay (ours)** | 10 / 0.9 | 0.999 ± 0.000 | 0.999 ± 0.000 | 1.000 ± 0.000 | 0.06% ± 0.00 | -0.024 |
-| FFNN + EWC + replay (ablation) | 10 / 0.9 | 0.999 ± 0.000 | 0.999 ± 0.000 | 1.000 ± 0.000 | 0.05% ± 0.01 | -0.007 |
-| FFNN naive retrain | – | 0.893 ± 0.016 | 0.828 ± 0.031 | 0.003 ± 0.002 | 0.06% ± 0.02 | -0.748 |
-| GNN + EWC only | 100 / 0.9 | 0.996 ± 0.001 | 0.994 ± 0.001 | 1.000 ± 0.000 | 0.52% ± 0.14 | -0.076 |
-| GNN + replay only | – | 0.999 ± 0.000 | 0.999 ± 0.000 | 1.000 ± 0.000 | 0.08% ± 0.04 | 0.011 |
-| GNN joint retrain (upper bound, not continual) | – | 0.998 ± 0.001 | 0.997 ± 0.002 | 1.000 ± 0.000 | 0.04% ± 0.03 | 0.047 |
-| FFNN joint retrain (upper bound, not continual) | – | 1.000 ± 0.000 | 1.000 ± 0.000 | 1.000 ± 0.000 | 0.01% ± 0.00 | 0.000 |
+| Model | Seeds | EWC λ / γ | Accuracy (seen) | Macro-F1 (seen) | Retention (task-1 recall) | FPR | BWT (category recall) |
+|---|---|---|---|---|---|---|---|
+| XGBoost static | 3 | – | 0.756 ± 0.000 | 0.443 ± 0.000 | 1.000 ± 0.000 | 0.00% ± 0.00 | 0.000 |
+| GNN naive retrain | 3 | – | 0.968 ± 0.016 | 0.955 ± 0.023 | 0.755 ± 0.422 | 0.34% ± 0.03 | -0.305 |
+| **GNN + EWC + replay (ours)** | 3 | 10 / 0.9 | 0.999 ± 0.000 | 0.999 ± 0.000 | 1.000 ± 0.000 | 0.06% ± 0.00 | -0.024 |
+| FFNN + EWC + replay (ablation) | 3 | 10 / 0.9 | 0.999 ± 0.000 | 0.999 ± 0.000 | 1.000 ± 0.000 | 0.05% ± 0.01 | -0.007 |
+| FFNN naive retrain | 3 | – | 0.893 ± 0.016 | 0.828 ± 0.031 | 0.003 ± 0.002 | 0.06% ± 0.02 | -0.748 |
+| GNN + EWC only | 3 | 100 / 0.9 | 0.996 ± 0.001 | 0.994 ± 0.001 | 1.000 ± 0.000 | 0.52% ± 0.14 | -0.076 |
+| GNN + replay only | 3 | – | 0.999 ± 0.000 | 0.999 ± 0.000 | 1.000 ± 0.000 | 0.08% ± 0.04 | 0.011 |
+| GNN joint retrain (upper bound, not continual) | 3 | – | 0.998 ± 0.001 | 0.997 ± 0.002 | 1.000 ± 0.000 | 0.04% ± 0.03 | 0.047 |
+| FFNN joint retrain (upper bound, not continual) | 3 | – | 1.000 ± 0.000 | 1.000 ± 0.000 | 1.000 ± 0.000 | 0.01% ± 0.00 | 0.000 |
 
 Task order: BruteForce → DoS → WebAttack → Infiltration → Botnet → PortScan → DDoS. Metrics after the final task; 'seen' = test windows of all tasks.
 
@@ -93,17 +94,17 @@ Task order: BruteForce → DoS → WebAttack → Infiltration → Botnet → Por
 
 ### cicids2017 — multiclass — task sequence (temporal split, per-attack chronological, test, mean ± std over seeds [42, 43, 44, 45, 46])
 
-| Model | EWC λ / γ | Accuracy (seen) | Macro-F1 (seen) | Retention (task-1 recall) | FPR | BWT (category recall) |
-|---|---|---|---|---|---|---|
-| XGBoost static | – | 0.815 ± 0.000 | 0.236 ± 0.000 | 0.990 ± 0.002 | 0.00% ± 0.00 | 0.000 |
-| GNN naive retrain | – | 0.885 ± 0.026 | 0.263 ± 0.055 | 0.000 ± 0.000 | 0.19% ± 0.06 | -0.797 |
-| **GNN + EWC + replay (ours)** | 10 / 0.9 | 0.996 ± 0.005 | 0.915 ± 0.031 | 0.998 ± 0.002 | 0.04% ± 0.04 | -0.050 |
-| FFNN + EWC + replay (ablation) | 10 / 0.9 | 0.973 ± 0.001 | 0.870 ± 0.009 | 0.997 ± 0.001 | 0.04% ± 0.01 | -0.034 |
-| FFNN naive retrain | – | 0.882 ± 0.008 | 0.297 ± 0.022 | 0.000 ± 0.000 | 0.01% ± 0.00 | -0.755 |
-| GNN + EWC only | 100 / 0.9 | 0.908 ± 0.004 | 0.377 ± 0.109 | 0.000 ± 0.000 | 0.04% ± 0.05 | -0.646 |
-| GNN + replay only | – | 0.988 ± 0.010 | 0.848 ± 0.089 | 0.994 ± 0.002 | 0.08% ± 0.07 | -0.122 |
-| GNN joint retrain (upper bound, not continual) | – | 0.998 ± 0.002 | 0.935 ± 0.008 | 0.997 ± 0.002 | 0.04% ± 0.03 | -0.005 |
-| FFNN joint retrain (upper bound, not continual) | – | 0.976 ± 0.001 | 0.896 ± 0.003 | 0.995 ± 0.005 | 0.02% ± 0.01 | -0.013 |
+| Model | Seeds | EWC λ / γ | Accuracy (seen) | Macro-F1 (seen) | Retention (task-1 recall) | FPR | BWT (category recall) |
+|---|---|---|---|---|---|---|---|
+| XGBoost static | 5 | – | 0.815 ± 0.000 | 0.236 ± 0.000 | 0.990 ± 0.002 | 0.00% ± 0.00 | 0.000 |
+| GNN naive retrain | 5 | – | 0.885 ± 0.026 | 0.263 ± 0.055 | 0.000 ± 0.000 | 0.19% ± 0.06 | -0.797 |
+| **GNN + EWC + replay (ours)** | 5 | 10 / 0.9 | 0.996 ± 0.005 | 0.915 ± 0.031 | 0.998 ± 0.002 | 0.04% ± 0.04 | -0.050 |
+| FFNN + EWC + replay (ablation) | 5 | 10 / 0.9 | 0.973 ± 0.001 | 0.870 ± 0.009 | 0.997 ± 0.001 | 0.04% ± 0.01 | -0.034 |
+| FFNN naive retrain | 5 | – | 0.882 ± 0.008 | 0.297 ± 0.022 | 0.000 ± 0.000 | 0.01% ± 0.00 | -0.755 |
+| GNN + EWC only | 5 | 100 / 0.9 | 0.908 ± 0.004 | 0.377 ± 0.109 | 0.000 ± 0.000 | 0.04% ± 0.05 | -0.646 |
+| GNN + replay only | 5 | – | 0.988 ± 0.010 | 0.848 ± 0.089 | 0.994 ± 0.002 | 0.08% ± 0.07 | -0.122 |
+| GNN joint retrain (upper bound, not continual) | 5 | – | 0.998 ± 0.002 | 0.935 ± 0.008 | 0.997 ± 0.002 | 0.04% ± 0.03 | -0.005 |
+| FFNN joint retrain (upper bound, not continual) | 4 | – | 0.976 ± 0.001 | 0.896 ± 0.003 | 0.995 ± 0.005 | 0.02% ± 0.01 | -0.013 |
 
 Task order: BruteForce → DoS → WebAttack → Infiltration → Botnet → PortScan → DDoS. Metrics after the final task; 'seen' = test windows of all tasks.
 
@@ -134,29 +135,29 @@ Task order: BruteForce → DoS → WebAttack → Infiltration → Botnet → Por
 | **GNN + EWC + replay (ours)** | 0.01% | 0.13% | 0.06% | 0.07% | 0.07% | 0.08% | 0.04% |
 | FFNN + EWC + replay (ablation) | 0.00% | 0.00% | 0.01% | 0.04% | 0.03% | 0.03% | 0.04% |
 
-### cicids2017 — multiclass — drift-triggered adaptation (stream of tasks 2..T, seed 42)
+### cicids2017 — multiclass — drift-triggered adaptation (stream of tasks 2..T, mean ± std over seeds)
 
-| Model | Policy | Stream windows | True task boundaries | Drift flags | Retrains | Final accuracy | Final macro-F1 | Final retention | Final FPR |
-|---|---|---|---|---|---|---|---|---|---|
-| **GNN + EWC + replay (ours)** | adwin | 200 | 5 | 46 | 16 | 1.000 | 0.949 | 1.000 | 0.03% |
-| **GNN + EWC + replay (ours)** | periodic | 200 | 5 | 0 | 8 | 0.995 | 0.967 | 1.000 | 0.06% |
-| **GNN + EWC + replay (ours)** | oracle | 200 | 5 | 0 | 6 | 0.988 | 0.952 | 1.000 | 0.08% |
-| **GNN + EWC + replay (ours)** | never | 200 | 5 | 0 | 0 | 0.756 | 0.232 | 1.000 | 0.00% |
-| GNN naive retrain | adwin | 200 | 5 | 35 | 14 | 0.875 | 0.301 | 0.000 | 0.25% |
-| FFNN + EWC + replay (ablation) | adwin | 200 | 5 | 42 | 18 | 0.993 | 0.930 | 1.000 | 0.04% |
-| XGBoost static | never | 200 | 5 | 0 | 0 | 0.756 | 0.231 | 1.000 | 0.00% |
-
-### cicids2017 — binary — leave-one-attack-out (joint training on the other tasks, seed 42)
-
-| Held-out category | Test flows | XGBoost detection | XGBoost FPR | GNN (graph) detection | GNN (graph) FPR | FFNN (per-flow) detection | FFNN (per-flow) FPR |
+| Model | Policy | Seeds | Retrains | Final macro-F1 | Per seed | Final retention | Final FPR |
 |---|---|---|---|---|---|---|---|
-| Botnet | 73 | 0.000 | 0.00% | 0.000 | 0.00% | 0.000 | 0.08% |
-| BruteForce | 1280 | 0.000 | 0.00% | 0.000 | 0.03% | 0.008 | 0.01% |
-| DDoS | 22159 | 0.992 | 0.00% | 1.000 | 0.07% | 0.990 | 0.04% |
-| DoS | 33606 | 0.007 | 0.00% | 0.677 | 1.96% | 0.030 | 0.01% |
-| Infiltration | 16434 | 0.269 | 0.08% | 0.677 | 0.10% | 0.493 | 0.10% |
-| PortScan | 29277 | 0.988 | 0.00% | 1.000 | 0.15% | 0.988 | 0.32% |
-| WebAttack | 24 | 0.000 | 0.06% | 0.542 | 0.04% | 0.000 | 0.01% |
+| **GNN + EWC + replay (ours)** | adwin | 42 43 44 | 16.7 ± 0.6 | 0.960 ± 0.013 | 0.9489 0.9738 0.956 | 1.000 | 0.06% |
+| **GNN + EWC + replay (ours)** | periodic | 42 43 44 | 8.0 ± 0.0 | 0.980 ± 0.013 | 0.9667 0.9931 0.9787 | 1.000 | 0.06% |
+| **GNN + EWC + replay (ours)** | oracle | 42 43 44 | 6.0 ± 0.0 | 0.955 ± 0.014 | 0.952 0.9427 0.9701 | 1.000 | 0.07% |
+| **GNN + EWC + replay (ours)** | never | 42 43 44 | 0.0 ± 0.0 | 0.230 ± 0.004 | 0.2322 0.2323 0.2259 | 1.000 | 0.01% |
+| GNN naive retrain | adwin | 42 43 44 | 14.0 ± 1.0 | 0.300 ± 0.001 | 0.301 0.2981 0.3 | 0.000 | 0.34% |
+| FFNN + EWC + replay (ablation) | adwin | 42 43 44 | 17.7 ± 0.6 | 0.917 ± 0.018 | 0.9302 0.9245 0.8963 | 1.000 | 0.06% |
+| XGBoost static | never | 42 43 44 | 0.0 ± 0.0 | 0.231 ± 0.000 | 0.2311 0.2311 0.2311 | 1.000 | 0.00% |
+
+### cicids2017 — binary — leave-one-attack-out (joint training on the other tasks) (seeds 42 43 44)
+
+| Held-out category | XGBoost detection, % per seed | GNN (graph) detection, % per seed | FFNN (per-flow) detection, % per seed |
+|---|---|---|---|
+| Botnet | 0.0 / 0.0 / 0.0 | 0.0 / 0.0 / 0.0 | 0.0 / 0.0 / 0.0 |
+| BruteForce | 0.0 / 0.0 / 0.0 | 0.0 / 0.0 / 0.8 | 0.8 / 0.4 / 0.0 |
+| DDoS | 99.2 / 99.7 / 99.8 | 100.0 / 100.0 / 100.0 | 99.0 / 100.0 / 99.6 |
+| DoS | 0.7 / 2.6 / 0.4 | 67.7 / 62.7 / 68.0 | 3.0 / 0.6 / 1.9 |
+| Infiltration | 26.9 / 40.3 / 39.7 | 67.7 / 50.9 / 56.6 | 49.3 / 47.4 / 49.3 |
+| PortScan | 98.9 / 98.7 / 99.0 | 100.0 / 100.0 / 100.0 | 98.8 / 98.7 / 99.3 |
+| WebAttack | 0.0 / 0.0 / 0.0 | 54.2 / 100.0 / 8.3 | 0.0 / 0.0 / 0.0 |
 
 ### cicids2017 — multiclass — leave-one-attack-out (joint training on the other tasks, seed 42)
 
@@ -170,13 +171,14 @@ Task order: BruteForce → DoS → WebAttack → Infiltration → Botnet → Por
 | PortScan | 29277 | 0.975 | 0.00% | 1.000 | 0.00% | 0.992 | 0.40% |
 | WebAttack | 24 | 0.000 | 0.03% | 0.542 | 0.05% | 0.000 | 0.02% |
 
-### cicids2017 — multiclass — IP-remap evaluation (same trained model, seed 42)
+### cicids2017 — multiclass — IP-remap evaluation (same trained model) (macro-F1, mean ± std over seeds)
 
-| Model | none: macro-F1 | none: FPR | permute: macro-F1 | permute: FPR | random_src: macro-F1 | random_src: FPR |
-|---|---|---|---|---|---|---|
-| GNN naive retrain | 0.302 | 0.58% | 0.302 | 0.58% | 0.107 | 0.00% |
-| **GNN + EWC + replay (ours)** | 0.950 | 0.09% | 0.950 | 0.09% | 0.427 | 1.99% |
-| FFNN + EWC + replay (ablation) | 0.947 | 0.04% | 0.947 | 0.04% | 0.947 | 0.04% |
+| Model | Seeds | none | permute | random_src |
+|---|---|---|---|---|
+| GNN naive retrain | 42 43 44 | 0.311 ± 0.018 | 0.311 ± 0.018 | 0.160 ± 0.046 |
+| **GNN + EWC + replay (ours)** | 42 43 44 | 0.951 ± 0.006 | 0.951 ± 0.006 | 0.431 ± 0.005 |
+| FFNN + EWC + replay (ablation) | 42 43 44 | 0.928 ± 0.020 | 0.928 ± 0.020 | 0.928 ± 0.020 |
+| GNN + EWC + replay, topology-augmented (appendix) | 42 | 0.969 | 0.969 | 0.914 |
 
 ### cicids2017 — validation tuning (epochs / replay loss)
 
@@ -232,15 +234,15 @@ Selected: `{"ffnn_ewc_replay": {"lambda": 10.0, "gamma": 0.9}, "gnn_ewc": {"lamb
 
 ### csecicids2018 — multiclass — task sequence (interleaved split, test, mean ± std over seeds [42, 43, 44])
 
-| Model | EWC λ / γ | Accuracy (seen) | Macro-F1 (seen) | Retention (task-1 recall) | FPR | BWT (category recall) |
-|---|---|---|---|---|---|---|
-| XGBoost static | – | 0.947 ± 0.000 | 0.282 ± 0.000 | 1.000 ± 0.000 | 0.00% ± 0.00 | 0.000 |
-| GNN naive retrain | – | 0.945 ± 0.002 | 0.298 ± 0.015 | 0.000 ± 0.000 | 0.33% ± 0.28 | -0.910 |
-| **GNN + EWC + replay (ours)** | 10 / 0.9 | 0.998 ± 0.003 | 0.911 ± 0.042 | 1.000 ± 0.000 | 0.18% ± 0.29 | -0.021 |
-| FFNN + EWC + replay (ablation) | 10 / 0.9 | 0.999 ± 0.001 | 0.836 ± 0.029 | 1.000 ± 0.000 | 0.12% ± 0.10 | -0.008 |
-| FFNN naive retrain | – | 0.948 | 0.282 | 0.000 | 0.00% | -0.970 |
-| GNN + EWC only | 100 / 0.9 | 0.948 | 0.286 | 0.000 | 0.00% | -0.831 |
-| GNN + replay only | – | 0.995 | 0.872 | 1.000 | 0.51% | -0.041 |
+| Model | Seeds | EWC λ / γ | Accuracy (seen) | Macro-F1 (seen) | Retention (task-1 recall) | FPR | BWT (category recall) |
+|---|---|---|---|---|---|---|---|
+| XGBoost static | 3 | – | 0.947 ± 0.000 | 0.282 ± 0.000 | 1.000 ± 0.000 | 0.00% ± 0.00 | 0.000 |
+| GNN naive retrain | 3 | – | 0.945 ± 0.002 | 0.298 ± 0.015 | 0.000 ± 0.000 | 0.33% ± 0.28 | -0.910 |
+| **GNN + EWC + replay (ours)** | 3 | 10 / 0.9 | 0.998 ± 0.003 | 0.911 ± 0.042 | 1.000 ± 0.000 | 0.18% ± 0.29 | -0.021 |
+| FFNN + EWC + replay (ablation) | 3 | 10 / 0.9 | 0.999 ± 0.001 | 0.836 ± 0.029 | 1.000 ± 0.000 | 0.12% ± 0.10 | -0.008 |
+| FFNN naive retrain | 1 | – | 0.948 | 0.282 | 0.000 | 0.00% | -0.970 |
+| GNN + EWC only | 1 | 100 / 0.9 | 0.948 | 0.286 | 0.000 | 0.00% | -0.831 |
+| GNN + replay only | 1 | – | 0.995 | 0.872 | 1.000 | 0.51% | -0.041 |
 
 Task order: BruteForce → DoS → DDoS → WebAttack → Infiltration → Botnet. Metrics after the final task; 'seen' = test windows of all tasks.
 
@@ -273,33 +275,33 @@ Task order: BruteForce → DoS → DDoS → WebAttack → Infiltration → Botne
 
 ### csecicids2018 — binary — task sequence withdrawn: one seed, so it supports no claim (see README §6)
 
-### csecicids2018 — multiclass — drift-triggered adaptation (stream of tasks 2..T, seed 42)
+### csecicids2018 — multiclass — drift-triggered adaptation (stream of tasks 2..T, mean ± std over seeds)
 
-| Model | Policy | Stream windows | True task boundaries | Drift flags | Retrains | Final accuracy | Final macro-F1 | Final retention | Final FPR |
-|---|---|---|---|---|---|---|---|---|---|
-| **GNN + EWC + replay (ours)** | adwin | 1205 | 4 | 50 | 24 | 1.000 | 0.943 | 1.000 | 0.00% |
-| **GNN + EWC + replay (ours)** | periodic | 1205 | 4 | 0 | 48 | 0.995 | 0.825 | 1.000 | 0.53% |
-| **GNN + EWC + replay (ours)** | oracle | 1205 | 4 | 0 | 5 | 1.000 | 0.999 | 1.000 | 0.00% |
-| **GNN + EWC + replay (ours)** | never | 1205 | 4 | 0 | 0 | 0.947 | 0.155 | 1.000 | 0.00% |
-| GNN naive retrain | adwin | 1205 | 4 | 39 | 20 | 0.948 | 0.281 | 0.000 | 0.00% |
-| FFNN + EWC + replay (ablation) | adwin | 1205 | 4 | 63 | 33 | 0.999 | 0.801 | 1.000 | 0.12% |
-| XGBoost static | never | 1205 | 4 | 0 | 0 | 0.947 | 0.282 | 1.000 | 0.00% |
-
-### csecicids2018 — binary — leave-one-attack-out (joint training on the other tasks, seed 42)
-
-| Held-out category | Test flows | XGBoost detection | XGBoost FPR | GNN (graph) detection | GNN (graph) FPR | FFNN (per-flow) detection | FFNN (per-flow) FPR |
+| Model | Policy | Seeds | Retrains | Final macro-F1 | Per seed | Final retention | Final FPR |
 |---|---|---|---|---|---|---|---|
-| Botnet | 4237 | 0.000 | 0.00% | 0.085 | 0.00% | 0.000 | 0.00% |
-| BruteForce | 2891 | 0.000 | 0.00% | 0.997 | 0.00% | 0.000 | 0.00% |
-| DDoS | 40906 | 0.000 | 0.00% | 0.994 | 0.00% | 0.000 | 0.01% |
-| DoS | 53627 | 0.901 | 0.00% | 0.986 | 0.00% | 0.001 | 0.00% |
-| Infiltration | 1556 | 0.000 | 0.00% | 0.000 | 0.14% | 0.000 | 0.00% |
-| WebAttack | 7 | 0.000 | 0.00% | 0.000 | 0.00% | 0.000 | 0.01% |
+| **GNN + EWC + replay (ours)** | adwin | 42 43 44 | 23.3 ± 0.6 | 0.836 ± 0.117 | 0.9432 0.7114 0.8536 | 1.000 | 0.17% |
+| **GNN + EWC + replay (ours)** | periodic | 42 43 44 | 48.0 ± 0.0 | 0.828 ± 0.010 | 0.825 0.8202 0.8402 | 1.000 | 0.52% |
+| **GNN + EWC + replay (ours)** | oracle | 42 43 44 | 5.0 ± 0.0 | 0.887 ± 0.097 | 0.999 0.8373 0.8243 | 1.000 | 0.35% |
+| **GNN + EWC + replay (ours)** | never | 42 43 44 | 0.0 ± 0.0 | 0.154 ± 0.001 | 0.1549 0.1529 0.1529 | 1.000 | 0.00% |
+| GNN naive retrain | adwin | 42 43 44 | 19.3 ± 0.6 | 0.203 ± 0.068 | 0.2814 0.1564 0.1703 | 0.000 | 0.00% |
+| FFNN + EWC + replay (ablation) | adwin | 42 43 44 | 32.0 ± 2.6 | 0.789 ± 0.015 | 0.8009 0.7716 0.7942 | 1.000 | 0.18% |
+| XGBoost static | never | 42 43 44 | 0.0 ± 0.0 | 0.282 ± 0.000 | 0.2818 0.2818 0.2818 | 1.000 | 0.00% |
 
-### csecicids2018 — multiclass — IP-remap evaluation (same trained model, seed 42)
+### csecicids2018 — binary — leave-one-attack-out (joint training on the other tasks) (seeds 42 43 44)
 
-| Model | none: macro-F1 | none: FPR | permute: macro-F1 | permute: FPR | random_src: macro-F1 | random_src: FPR |
-|---|---|---|---|---|---|---|
-| GNN naive retrain | 0.281 | 0.00% | 0.281 | 0.00% | 0.277 | 0.00% |
-| **GNN + EWC + replay (ours)** | 0.948 | 0.00% | 0.948 | 0.00% | 0.754 | 0.00% |
-| FFNN + EWC + replay (ablation) | 0.850 | 0.07% | 0.850 | 0.07% | 0.850 | 0.07% |
+| Held-out category | XGBoost detection, % per seed | GNN (graph) detection, % per seed | FFNN (per-flow) detection, % per seed |
+|---|---|---|---|
+| Botnet | 0.0 / 0.0 / 0.0 | 8.5 / 84.9 / 11.0 | 0.0 / 0.0 / 0.0 |
+| BruteForce | 0.0 / 0.0 / 0.0 | 99.7 / 0.1 / 100.0 | 0.0 / 0.0 / 0.0 |
+| DDoS | 0.0 / 0.0 / 0.0 | 99.4 / 82.6 / 67.5 | 0.0 / 0.0 / 0.0 |
+| DoS | 90.1 / 84.8 / 86.8 | 98.6 / 98.6 / 98.6 | 0.1 / 0.1 / 0.1 |
+| Infiltration | 0.0 / 0.0 / 0.0 | 0.0 / 0.0 / 0.3 | 0.0 / 0.0 / 0.0 |
+| WebAttack | 0.0 / 0.0 / 0.0 | 0.0 / 0.0 / 0.0 | 0.0 / 0.0 / 0.0 |
+
+### csecicids2018 — multiclass — IP-remap evaluation (same trained model) (macro-F1, mean ± std over seeds)
+
+| Model | Seeds | none | permute | random_src |
+|---|---|---|---|---|
+| GNN naive retrain | 42 43 44 | 0.292 ± 0.017 | 0.292 ± 0.017 | 0.278 ± 0.001 |
+| **GNN + EWC + replay (ours)** | 42 43 44 | 0.922 ± 0.051 | 0.922 ± 0.051 | 0.729 ± 0.034 |
+| FFNN + EWC + replay (ablation) | 42 43 44 | 0.836 ± 0.029 | 0.836 ± 0.029 | 0.836 ± 0.029 |

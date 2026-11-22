@@ -18,6 +18,12 @@ LABELS = {
     "ffnn_naive": "FFNN naive retrain", "gnn_ewc": "GNN + EWC only", "gnn_replay": "GNN + replay only",
     "gnn_joint": "GNN joint retrain (upper bound, not continual)",
     "ffnn_joint": "FFNN joint retrain (upper bound, not continual)",
+    "gnn_lwf": "GNN + LwF (published baseline)", "gnn_derpp": "GNN + DER++ (published baseline)",
+    "ffnn_ctx_ewc_replay": "FFNN + host context + EWC + replay", "ffnn_ctx_joint": "FFNN + host context, joint retrain",
+    "xgboost_replay": "XGBoost that keeps learning (replay)", "xgboost_joint": "XGBoost joint retrain",
+    "xgboost_ctx_replay": "XGBoost + host context (replay)",
+    "gnn_ewc_replay_topo": "GNN + EWC + replay, topology-augmented (appendix)",
+    "ffnn_ctx_naive": "FFNN + host context (per-flow)", "xgboost_ctx_static": "XGBoost + host context",
 }
 ORDER = list(LABELS)
 
@@ -81,6 +87,7 @@ def continual_section(ds: str, mode: str, folder: str = "continual", split: str 
             lam, gam = sel[model]["lambda"], sel[model]["gamma"]
         rows.append({
             "Model": LABELS[model],
+            "Seeds": int(m["n_seeds"]) if "n_seeds" in m and not pd.isna(m["n_seeds"]) else "?",
             "EWC λ / γ": "–" if lam is None or (isinstance(lam, float) and np.isnan(lam)) else f"{lam:g} / {gam:g}",
             "Accuracy (seen)": fmt(m["accuracy_seen"], s.get("accuracy_seen", np.nan)),
             "Macro-F1 (seen)": fmt(m["macro_f1_seen"], s.get("macro_f1_seen", np.nan)),
@@ -105,6 +112,19 @@ def continual_section(ds: str, mode: str, folder: str = "continual", split: str 
 
 
 def drift_section(ds: str, mode: str) -> list[str]:
+    multi = RES / ds / mode / "drift_seeds" / "summary.csv"
+    if multi.exists():
+        s = pd.read_csv(multi)
+        tbl = pd.DataFrame({
+            "Model": s["model"].map(lambda m: LABELS.get(m, m)), "Policy": s["policy"], "Seeds": s["seeds"],
+            "Retrains": [fmt(a, b, digits=1) for a, b in zip(s["retrains_mean"], s["retrains_std"])],
+            "Final macro-F1": [fmt(a, b) for a, b in zip(s["final_macro_f1_seen_mean"], s["final_macro_f1_seen_std"])],
+            "Per seed": s["final_macro_f1_seen_per_seed"],
+            "Final retention": s["final_retention_rate_mean"].map(fmt),
+            "Final FPR": s["final_fpr_seen_mean"].map(lambda v: fmt(v, pct=True)),
+        })
+        return [f"### {ds} — {mode} — drift-triggered adaptation (stream of tasks 2..T, mean ± std over seeds)", "",
+                md_table(tbl), ""]
     f = RES / ds / mode / "drift" / "summary.csv"
     if not f.exists():
         return []
@@ -120,7 +140,32 @@ def drift_section(ds: str, mode: str) -> list[str]:
             md_table(tbl), ""]
 
 
+LOAO_LABEL = {"xgboost_static": "XGBoost", "gnn_naive": "GNN (graph)", "ffnn_naive": "FFNN (per-flow)",
+              "ffnn_ctx_naive": "FFNN + host context", "xgboost_ctx_static": "XGBoost + host context"}
+
+
+def loao_seeds_section(ds: str, mode: str, folder: str, title: str) -> list[str]:
+    f = RES / ds / mode / folder / "summary.csv"
+    if not f.exists():
+        return []
+    s = pd.read_csv(f)
+    models = [m for m in LOAO_LABEL if m in set(s["model"])]
+    rows = []
+    for cat in sorted(set(s["held_out_category"])):
+        r = {"Held-out category": cat}
+        for m in models:
+            x = s[(s["held_out_category"] == cat) & (s["model"] == m)]
+            if len(x):
+                per = " / ".join(f"{float(v) * 100:.1f}" for v in str(x["heldout_detection_rate_per_seed"].iloc[0]).split())
+                r[f"{LOAO_LABEL[m]} detection, % per seed"] = per
+        rows.append(r)
+    seeds = s["seeds"].iloc[0]
+    return [f"### {ds} — {mode} — {title} (seeds {seeds})", "", md_table(pd.DataFrame(rows)), ""]
+
+
 def loao_section(ds: str, mode: str) -> list[str]:
+    if (RES / ds / mode / "loao_seeds" / "summary.csv").exists():
+        return loao_seeds_section(ds, mode, "loao_seeds", "leave-one-attack-out (joint training on the other tasks)")
     f = RES / ds / mode / "loao" / "loao.csv"
     if not f.exists():
         return []
@@ -139,7 +184,26 @@ def loao_section(ds: str, mode: str) -> list[str]:
             md_table(tbl), ""]
 
 
+def ipremap_seeds_section(ds: str, mode: str, folder: str, modes: list[str], title: str) -> list[str]:
+    f = RES / ds / mode / folder / "summary.csv"
+    if not f.exists():
+        return []
+    s = pd.read_csv(f)
+    rows = []
+    for model in [m for m in ORDER if m in set(s["model"])]:
+        r = {"Model": LABELS[model], "Seeds": s[s["model"] == model]["seeds"].iloc[0]}
+        for ip in modes:
+            x = s[(s["model"] == model) & (s["ip_mode"] == ip)]
+            if len(x):
+                r[ip] = fmt(x["macro_f1_seen_mean"].iloc[0], x["macro_f1_seen_std"].iloc[0])
+        rows.append(r)
+    return [f"### {ds} — {mode} — {title} (macro-F1, mean ± std over seeds)", "", md_table(pd.DataFrame(rows)), ""]
+
+
 def ipremap_section(ds: str, mode: str) -> list[str]:
+    if (RES / ds / mode / "ip_remap_seeds" / "summary.csv").exists():
+        return ipremap_seeds_section(ds, mode, "ip_remap_seeds", ["none", "permute", "random_src"],
+                                     "IP-remap evaluation (same trained model)")
     f = RES / ds / mode / "ip_remap" / "summary.csv"
     if not f.exists():
         return []
@@ -196,6 +260,15 @@ def main():
         for mode in ["binary", "multiclass"]:
             lines += loao_section(ds, mode)
         lines += ipremap_section(ds, "multiclass")
+        lines += ipremap_seeds_section(ds, "multiclass", "attacker_spread_seeds",
+                                       ["none", "spread_4", "spread_16", "spread_64", "spread_256", "spread_all", "random_src"],
+                                       "attacker spread: attack flows moved onto k fresh source hosts")
+        lines += continual_section(ds, "multiclass", "continual_temporal_noshortcut",
+                                   "temporal split, shortcut features removed: dst_port, protocol, init-window bytes")
+        lines += continual_section(ds, "multiclass", "continual_temporal_nodegree",
+                                   "temporal split, GNN without the degree node feature")
+        lines += loao_seeds_section(ds, "binary", "loao_ctx_seeds",
+                                    "leave-one-attack-out with window host context, no graph")
         lines += tuning_section(ds)
     (RES / "RESULTS.md").write_text("\n".join(lines), encoding="utf-8")
     print("wrote", RES / "RESULTS.md")
