@@ -46,7 +46,7 @@ export async function mount(el) {
           <p class="sub">every capture chunk as it reached the console: flows (grey) and flows the model flagged (red). Dashed lines mark
           when something started &mdash; an attack, normal traffic, teaching. Sandbox replays and the cyber range mark themselves.</p></div></div>
         <div class="chart" style="height:220px"><canvas id="st-tl-c"></canvas></div>
-        <div class="grid g-8-4" style="margin-top:12px"><div id="st-tl-phases"></div><div id="st-tl-feed"></div></div></div>
+        <div id="st-tl-phases" style="margin-top:12px"></div><div id="st-tl-feed" style="margin-top:12px"></div></div>
       <div class="card" id="st-graphcard">
         <div class="card-head"><div><h3 id="st-gtitle">Live traffic graph</h3>
           <p class="sub" id="st-gsub">hosts are dots, flows are lines; red = the model predicts an attack. Scroll to zoom, drag to pan, hover a host.</p></div>
@@ -145,29 +145,42 @@ async function tickBody() {
 const EVENT_VAR = { attack: "--critical", normal: "--good", teach: "--accent", phase: "--muted" };
 const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
+const TL_MINUTES = 15;          // the timeline shows the site's last 15 minutes of chunks
+const GAP_SECONDS = 45;         // a longer silence between chunks breaks the line instead of drawing a flat plateau
+const predicted = (x) => Object.entries(x.counts || {}).reduce((a, [k, v]) => a + (k === "Benign" ? 0 : v), 0);
+
 async function renderTimeline() {
   const site = sel ? `site=${encodeURIComponent(sel)}&` : "";
-  const [w, ev] = await Promise.all([get(`/live/windows?${site}limit=400`).catch(() => null),
+  const [w, ev] = await Promise.all([get(`/live/windows?${site}limit=600`).catch(() => null),
                                      get(`/live/events?${site}limit=60`).catch(() => null)]);
   if (!w) return;
-  const wins = w.windows.filter((x) => x.received_at).map((x) => ({ ...x, t: Date.parse(x.received_at) }));
-  const events = (ev?.events || []).map((e) => ({ ...e, t: Date.parse(e.at) }));
+  const all = w.windows.filter((x) => x.received_at).map((x) => ({ ...x, t: Date.parse(x.received_at), pred: predicted(x) }));
   // redraw only when a new chunk or event arrived (the poll runs every 2 s)
-  const sig = JSON.stringify([sel, wins.at(-1)?.window_id, events.at(-1)?.id, wins.length]);
+  const sig = JSON.stringify([sel, all.at(-1)?.window_id, ev?.events.at(-1)?.id]);
   if (sig === tlSig) return;
   tlSig = sig;
-  tlEvents = events;
-  root.querySelector("#st-tltitle").textContent = `Attack timeline${sel ? ` · ${sel}` : ""}`;
-  if (!wins.length) { root.querySelector("#st-tl-phases").innerHTML = `<div class="empty">No chunks from this site yet.</div>`; return; }
+  root.querySelector("#st-tltitle").textContent = `Attack timeline${sel ? ` · ${sel}` : ""} · last ${TL_MINUTES} min`;
+  if (!all.length) { root.querySelector("#st-tl-phases").innerHTML = `<div class="empty">No chunks from this site yet.</div>`; return; }
+  const from = all.at(-1).t - TL_MINUTES * 60000;
+  const wins = all.filter((x) => x.t >= from);
+  const events = (ev?.events || []).map((e) => ({ ...e, t: Date.parse(e.at) })).filter((e) => e.t >= from);
+  tlEvents = events.map((e, i) => ({ ...e, n: i + 1 }));
   const t0 = Math.min(wins[0].t, ...events.map((e) => e.t));
-  const pts = (key) => wins.map((x) => ({ x: (x.t - t0) / 1000, y: x[key] }));
+  const pts = (val) => {
+    const out = [];
+    wins.forEach((x, i) => {
+      if (i && x.t - wins[i - 1].t > GAP_SECONDS * 1000) out.push({ x: (wins[i - 1].t - t0) / 1000 + 1, y: null });
+      out.push({ x: (x.t - t0) / 1000, y: val(x) });
+    });
+    return out;
+  };
+  const line = (label, v, data, width, alpha) => ({ label, data, borderColor: css(v), backgroundColor: css(v) + alpha,
+    fill: true, stepped: true, pointRadius: 0, borderWidth: width, spanGaps: false });
   mountChart(root.querySelector("#st-tl-c"), {
     type: "line",
-    data: { datasets: [
-      { label: "flows", data: pts("n_flows"), borderColor: css("--muted"), backgroundColor: css("--muted") + "33",
-        fill: true, stepped: true, pointRadius: 0, borderWidth: 1.5 },
-      { label: "flagged", data: pts("flagged"), borderColor: css("--critical"), backgroundColor: css("--critical") + "55",
-        fill: true, stepped: true, pointRadius: 0, borderWidth: 2 }] },
+    data: { datasets: [line("flows", "--muted", pts((x) => x.n_flows), 1.5, "26"),
+                       line("predicted attack", "--warn", pts((x) => x.pred), 1.8, "40"),
+                       line("alarms (confident)", "--critical", pts((x) => x.flagged), 2.2, "66")] },
     options: { animation: false, responsive: true, maintainAspectRatio: false, parsing: false,
       interaction: { mode: "nearest", axis: "x", intersect: false },
       plugins: { legend: { display: true, position: "bottom" },
@@ -175,17 +188,17 @@ async function renderTimeline() {
       scales: { x: { type: "linear", grid: { display: false }, ticks: { callback: (v) => clock(t0 + v * 1000), maxTicksLimit: 8 } },
                 y: { beginAtZero: true, grid: { color: css("--grid") }, ticks: { precision: 0 } } } },
     plugins: [markerPlugin(() => tlEvents.map((e) => ({ x: (e.t - t0) / 1000, color: css(EVENT_VAR[e.kind] || "--muted"),
-      label: e.label.length > 28 ? e.label.slice(0, 27) + "…" : e.label, alpha: 0.8, width: 2 })))],
+      label: String(e.n), alpha: 0.85, width: 2 })))],
   });
-  renderPhases(wins, events);
+  renderPhases(wins, tlEvents);
   renderFeed(wins);
 }
 
-/** Alerts in each phase, measured from the chunks that reached the console between one event and the next. */
+/** Each phase, measured from the chunks that reached the console between one event and the next. */
 function renderPhases(wins, events) {
   const el = root.querySelector("#st-tl-phases");
   if (!events.length) {
-    el.innerHTML = `<p class="note">No events marked on this site yet: run the cyber range or a sandbox replay to see phases measured here.</p>`;
+    el.innerHTML = `<p class="note">No events marked here in the last ${TL_MINUTES} minutes: run the cyber range or a sandbox replay to see phases measured.</p>`;
     return;
   }
   const now = Date.now();
@@ -193,31 +206,40 @@ function renderPhases(wins, events) {
   const rows = events.map((e, i) => {
     const end = events[i + 1]?.t ?? now;
     const inside = wins.filter((x) => x.t >= e.t && x.t < end);
-    const flows = inside.reduce((a, x) => a + x.n_flows, 0), flagged = inside.reduce((a, x) => a + x.flagged, 0);
+    const sum = (f) => inside.reduce((a, x) => a + f(x), 0);
+    const flows = sum((x) => x.n_flows), alarms = sum((x) => x.flagged);
+    const cats = {};
+    inside.forEach((x) => Object.entries(x.counts || {}).forEach(([k, v]) => { cats[k] = (cats[k] || 0) + v; }));
+    const total = Object.values(cats).reduce((a, v) => a + v, 0);
+    const top = Object.entries(cats).filter(([k]) => k !== "Benign").sort((a, b) => b[1] - a[1])[0];
     const minutes = Math.max((end - e.t) / 60000, 1 / 60);
     const first = inside.find((x) => x.flagged > 0);
-    const r = { e, flows, flagged, share: flows ? flagged / flows : null, perMin: flagged / minutes,
-                delay: first ? Math.round((first.t - e.t) / 1000) : null, baseline: lastNormal };
+    const r = { e, flows, pred: total ? (total - (cats.Benign || 0)) / total : null, top, topShare: top && total ? top[1] / total : null,
+                perMin: alarms / minutes, delay: first ? Math.round((first.t - e.t) / 1000) : null, baseline: lastNormal };
     if (e.kind === "normal") lastNormal = r;
     return r;
   });
-  el.innerHTML = `<div class="table-wrap"><table class="data"><thead><tr><th>Started</th><th>What</th><th class="num">Flows</th><th class="num">Flagged</th>
-    <th class="num">Alerts / min</th><th class="num">First alert</th></tr></thead><tbody>${rows.map((r) => `
-    <tr><td class="mono small">${clock(r.e.t)}</td>
-      <td><span class="swatch" style="background:${css(EVENT_VAR[r.e.kind] || "--muted")}"></span>${esc(r.e.label)}</td>
-      <td class="num">${int(r.flows)}</td><td class="num">${r.share == null ? "–" : pct(r.share)}</td>
-      <td class="num">${Math.round(r.perMin)}${r.e.kind === "attack" && r.baseline ? ` <span class="muted small">(normal ${Math.round(r.baseline.perMin)})</span>` : ""}</td>
+  const vsNormal = (r, f, fmt) => (r.e.kind === "attack" && r.baseline ? ` <span class="muted small">(normal ${fmt(f(r.baseline))})</span>` : "");
+  el.innerHTML = `<div class="table-wrap"><table class="data"><thead><tr><th>#</th><th>Started</th><th>What</th><th class="num">Flows</th>
+    <th class="num">Predicted attack</th><th>Top predicted category</th><th class="num">Alarms / min</th><th class="num">First alarm</th></tr></thead><tbody>${rows.map((r) => `
+    <tr><td class="num"><b style="color:${css(EVENT_VAR[r.e.kind] || "--muted")}">${r.e.n}</b></td><td class="mono small">${clock(r.e.t)}</td>
+      <td>${esc(r.e.label)}</td><td class="num">${int(r.flows)}</td>
+      <td class="num">${r.pred == null ? "–" : pct(r.pred)}${vsNormal(r, (b) => b.pred, (v) => pct(v))}</td>
+      <td>${r.top ? `<span class="swatch" style="background:${catColor(r.top[0])}"></span>${esc(r.top[0])} ${pct(r.topShare)}` : "–"}${
+        r.e.kind === "attack" && r.baseline?.top && r.top ? ` <span class="muted small">(normal: ${esc(r.baseline.top[0])} ${pct(r.baseline.topShare)})</span>` : ""}</td>
+      <td class="num">${Math.round(r.perMin)}${vsNormal(r, (b) => b.perMin, (v) => Math.round(v))}</td>
       <td class="num">${r.e.kind === "attack" ? (r.delay == null ? "none yet" : `${r.delay} s`) : ""}</td></tr>`).join("")}</tbody></table></div>
-    <p class="note">"First alert" is the time from an attack's start to the first flagged chunk reaching the console (capture, flow
-    extraction and scoring included). Compare alerts per minute with the normal phase before it: on an unfamiliar network the
-    model also flags normal traffic, so the jump matters more than the first alert.</p>`;
+    <p class="note"><b>Predicted attack</b>: share of flows the model labels as any attack. <b>Alarms</b>: only the confident ones — flows
+    the model is unsure about go to the analyst instead of raising an alarm. <b>First alarm</b>: time from the attack's start to the
+    first alarm reaching the console (capture, flow extraction and scoring included). On a network the model has not learned yet it
+    also labels normal traffic as attacks, so compare each attack with the normal phase before it.</p>`;
 }
 
 /** The newest chunks with alerts, newest first. */
 function renderFeed(wins) {
   const hits = wins.filter((x) => x.flagged > 0).slice(-8).reverse();
   const top = (c) => Object.entries(c || {}).filter(([k]) => k !== "Benign").sort((a, b) => b[1] - a[1])[0];
-  root.querySelector("#st-tl-feed").innerHTML = `<h3 style="margin:0 0 6px">Latest alerts</h3>` + (hits.length
+  root.querySelector("#st-tl-feed").innerHTML = `<h3 style="margin:0 0 6px">Latest alarms</h3>` + (hits.length
     ? hits.map((x) => { const t = top(x.counts);
         return `<div class="note" style="margin:0 0 4px"><span class="mono small">${clock(x.t)}</span> ·
           <b style="color:var(--critical)">${int(x.flagged)}</b> of ${int(x.n_flows)} flows${t ? ` · mostly <span class="swatch" style="background:${catColor(t[0])}"></span>${esc(t[0])}` : ""}</div>`; }).join("")

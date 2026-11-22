@@ -116,6 +116,18 @@ def test_sandbox_replay_recorded_attack(client):
     assert client.post("/sensor/replay_recorded", json={"category": "NoSuchAttack"}).status_code == 404
 
 
+def test_timeline_events(client):
+    # a sandbox replay marks itself on the timeline; the cyber range posts its phases
+    client.post("/sensor/replay_recorded", json={"category": "DoS", "site": "sandbox", "n": 20})
+    ev = client.get("/live/events", params={"site": "sandbox"}).json()["events"]
+    assert ev and ev[-1]["label"] == "Replay: recorded DoS" and ev[-1]["kind"] == "attack"
+    r = client.post("/live/events", json={"site": "cyber-range", "label": "Attack #1: nmap SYN scan", "kind": "attack"})
+    assert r.status_code == 200 and r.json()["at"]
+    assert [e["label"] for e in client.get("/live/events", params={"site": "cyber-range"}).json()["events"]] == ["Attack #1: nmap SYN scan"]
+    assert client.post("/live/events", json={"site": "x", "label": "y", "kind": "nonsense"}).status_code == 422
+    assert client.post("/live/events", json={"site": "bad site!", "label": "y"}).status_code == 422
+
+
 def test_empty_chunk_is_a_heartbeat(client):
     r = client.post("/sensor/flows", json={"site": "office", "flows": []})
     assert r.status_code == 200 and r.json()["n_flows"] == 0
