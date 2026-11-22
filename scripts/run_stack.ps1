@@ -33,13 +33,19 @@ $py = Join-Path $root ".venv\Scripts\python.exe"
 $pidFile = Join-Path $root "cache\stack.pids"
 New-Item -ItemType Directory -Force (Join-Path $root "logs"), (Join-Path $root "cache") | Out-Null
 
+# A PID in the pid file counts only while it is still one of OUR processes: after a reboot Windows reuses
+# PIDs, and an unrelated program must never be killed or mistaken for a running stack.
+function Test-StackPid([int]$id) {
+    $p = Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction SilentlyContinue
+    return [bool]($p -and $p.CommandLine -and $p.CommandLine -like "*$root*")
+}
+
 function Stop-Stack {
     if (Test-Path $pidFile) {
         foreach ($line in Get-Content $pidFile) {
             $id = [int]($line -split '\s+')[0]
-            $p = Get-Process -Id $id -ErrorAction SilentlyContinue
             # /T: a venv's python.exe is a launcher, the server itself runs as its child process
-            if ($p) { Write-Host "stopping $($line)"; & taskkill.exe /PID $id /T /F 2>&1 | Out-Null }
+            if (Test-StackPid $id) { Write-Host "stopping $($line)"; & taskkill.exe /PID $id /T /F 2>&1 | Out-Null }
         }
         Remove-Item $pidFile -Force
     }
@@ -60,6 +66,10 @@ if ($busy) {
     Write-Host "Port $ApiPort is already in use by '$owner' (e.g. old Docker containers). Stop it first, or sensors"
     Write-Host "and the cyber range may talk to that program instead of this stack."
     exit 1
+}
+if ((Test-Path $pidFile) -and -not (@(Get-Content $pidFile | Where-Object { Test-StackPid ([int]($_ -split '\s+')[0]) }).Count)) {
+    Write-Host "removing a stale $pidFile (none of its processes is running, e.g. after a restart)"
+    Remove-Item $pidFile -Force
 }
 if (Test-Path $pidFile) {
     Write-Host "stack already running (see $pidFile); use -Stop first"
