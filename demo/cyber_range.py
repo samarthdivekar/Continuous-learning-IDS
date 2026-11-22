@@ -55,6 +55,12 @@ ATTACKER_IP = "10.88.0.100"
 SITE = "cyber-range"
 CHUNK_SECONDS = 3
 SERVICE_PORTS = "21 22 23 25 110 143 443 445 3306 3389 8080"
+# phase -> (label, kind) of the marker posted to the console's attack timeline (POST /live/events)
+PHASE_EVENTS = {"normal1": ("Normal traffic only", "normal"), "attack1": ("Attack #1: nmap SYN scan", "attack"),
+                "teaching": ("Teaching: labels + gated update", "teach"),
+                "normal2": ("Normal traffic, after teaching", "normal"),
+                "attack2": ("Attack #2: TCP connect scan (new)", "attack"),
+                "after": ("Recorded attacks replayed", "phase")}
 
 
 def sh(args, **kw):
@@ -170,6 +176,11 @@ class Streamer(threading.Thread):
     @phase.setter
     def phase(self, name: str):
         self.phases.append((time.time(), name))
+        label, kind = PHASE_EVENTS.get(name, (name, "phase"))
+        try:      # a marker on the console's attack timeline; the run never depends on it
+            api(self.server, "/live/events", {"site": SITE, "label": label, "kind": kind}, timeout=10)
+        except Exception as exc:
+            self.errors.append(f"timeline event {name}: {exc}")
 
     def phase_at(self, t: float) -> str:
         """The phase a chunk belongs to is the one running when it was CAPTURED, not when it was shipped."""

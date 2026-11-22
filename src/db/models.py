@@ -210,6 +210,17 @@ class LiveFlow(Base):
     used_for_learning: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
+class LiveEvent(Base):
+    """A marker on a live site's timeline: an attack starting, a phase of the cyber range, a sandbox replay.
+    Only labels and times - never traffic - so the console can line alerts up against what was happening."""
+    __tablename__ = "live_events"
+    id: Mapped[int] = mapped_column(PK, primary_key=True, autoincrement=True)
+    site: Mapped[str] = mapped_column(String(64), index=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    label: Mapped[str] = mapped_column(String(120))
+    kind: Mapped[str] = mapped_column(String(16), default="phase")       # attack | normal | teach | phase
+
+
 # Tables converted to Timescale hypertables on Postgres, with their time column.
 HYPERTABLES = {"flow_records": "ts", "predictions": "ts", "metrics": "ts", "drift_events": "ts",
                "window_stats": "ts"}

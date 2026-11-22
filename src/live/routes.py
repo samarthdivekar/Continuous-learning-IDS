@@ -31,7 +31,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import desc, func, select, update
 from sqlalchemy.orm import defer
 
-from src.db.models import LiveFlow, LiveWindow
+from src.db.models import LiveEvent, LiveFlow, LiveWindow
 from src.live.flowmeter import FlowMeterError, pcap_to_flows
 
 router = APIRouter()
@@ -142,6 +142,7 @@ def purge_older_than(days: float) -> dict:
         still = select(LiveFlow.window_id).distinct()
         n_windows = s.execute(LiveWindow.__table__.delete().where(LiveWindow.received_at < since,
                                                                   LiveWindow.id.not_in(still))).rowcount
+        s.execute(LiveEvent.__table__.delete().where(LiveEvent.at < since))
         s.commit()
     return {"deleted_flows": int(n_flows), "deleted_windows": int(n_windows), "older_than_days": days}
 
@@ -283,8 +284,44 @@ def replay_recorded(body: ReplayRecordedIn):
     flows = data["flows"]
     if not flows:
         raise HTTPException(404, f"no recorded flows for category {body.category!r}")
+    add_event(_site(body.site), f"Replay: recorded {body.category}", "attack")
     return {**process_flows(_site(body.site), flows, "replay"), "category": body.category,
             "replayed": len(flows)}
+
+
+# ------------------------------------------------------------------ timeline events
+EVENT_KINDS = ("attack", "normal", "teach", "phase")
+
+
+class EventIn(BaseModel):
+    site: str = Field(max_length=64)
+    label: str = Field(min_length=1, max_length=120)
+    kind: str = Field(default="phase", pattern="^(attack|normal|teach|phase)$")
+
+
+def add_event(site: str, label: str, kind: str = "phase") -> dict:
+    with _app().state.Session() as s:
+        ev = LiveEvent(site=site, label=label, kind=kind, at=datetime.now(timezone.utc))
+        s.add(ev)
+        s.commit()
+        return {"id": ev.id, "site": site, "at": _iso(ev.at), "label": label, "kind": kind}
+
+
+@router.post("/live/events")
+def live_event(body: EventIn):
+    """Mark a moment on a site's timeline (the cyber range posts one per phase: normal traffic, attack started,
+    teaching). The console draws it over the alert timeline and measures alerts before and after it."""
+    return add_event(_site(body.site), body.label, body.kind)
+
+
+@router.get("/live/events")
+def live_events(site: str | None = None, limit: int = Query(200, ge=1, le=2000)):
+    with _app().state.Session() as s:
+        q = select(LiveEvent)
+        if site:
+            q = q.where(LiveEvent.site == _site(site))
+        rows = list(reversed(s.scalars(q.order_by(desc(LiveEvent.id)).limit(limit)).all()))
+    return {"events": [{"id": e.id, "site": e.site, "at": _iso(e.at), "label": e.label, "kind": e.kind} for e in rows]}
 
 
 # ------------------------------------------------------------------ views
