@@ -19,7 +19,12 @@ Mode `random_src` — every flow's source is replaced by a random host drawn
     comes from host-level structure versus per-flow behaviour. This mirrors
     the source-IP randomisation used by Lo et al. (E-GraphSAGE, 2022).
 
-Both operate on test graphs only; training data is never altered.
+Mode `spread_<k>` / `spread_all` — only the window's attack flows move: their sources are spread over k fresh
+    hosts (or a fresh host per flow). Benign traffic is untouched, so the curve over k measures how far an
+    attacker can spread before host-structure evidence stops working (random_src is the extreme that also
+    scrambles benign sources).
+
+All operate on test graphs only; training data is never altered.
 """
 from __future__ import annotations
 
@@ -66,6 +71,26 @@ def reassign_sources(g: Data, pool_size: int, seed: int, node_feature_kind: str 
     return _copy_meta(g, out)
 
 
+def spread_attack_sources(g: Data, k: int | None, seed: int, node_feature_kind: str | None = None) -> Data:
+    """Attacker-spread stress test: the attack flows of a window (y > 0) get their source replaced by one of `k`
+    fresh hosts, drawn uniformly per flow (k=None: a different fresh host for every attack flow). Benign flows,
+    destinations and all flow features are unchanged. Labels pick WHICH flows are moved (the test simulates an
+    attacker spreading over more machines); the model never sees them."""
+    rng = np.random.default_rng(seed)
+    ei = g.edge_index.clone()
+    attack = (g.y > 0).numpy()
+    n_att = int(attack.sum())
+    if n_att == 0:
+        return g
+    n_new = n_att if k is None else int(k)
+    new_src = g.num_nodes + (np.arange(n_att) if k is None else rng.integers(0, n_new, size=n_att))
+    ei[0, torch.from_numpy(np.flatnonzero(attack))] = torch.from_numpy(new_src.astype(np.int64))
+    num_nodes = g.num_nodes + n_new
+    kind = node_feature_kind or ("constant" if g.x.shape[1] == 1 else "degree")
+    out = Data(x=node_features(num_nodes, ei, kind), edge_index=ei, edge_attr=g.edge_attr, y=g.y, num_nodes=num_nodes)
+    return _copy_meta(g, out)
+
+
 def make_transform(mode: str, seed: int, pool_size: int = 65536):
     if mode == "none":
         return None
@@ -73,4 +98,7 @@ def make_transform(mode: str, seed: int, pool_size: int = 65536):
         return lambda g: permute_ips_in_graph(g, seed + int(g.window_id))
     if mode == "random_src":
         return lambda g: reassign_sources(g, pool_size, seed + int(g.window_id))
+    if mode.startswith("spread_"):                   # spread_<k> or spread_all
+        k = None if mode == "spread_all" else int(mode.split("_", 1)[1])
+        return lambda g: spread_attack_sources(g, k, seed + int(g.window_id))
     raise ValueError(f"Unknown IP remap mode {mode!r}")

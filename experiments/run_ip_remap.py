@@ -20,6 +20,8 @@ MODES = ["none", "permute", "random_src"]
 def main():
     p = base_parser(__doc__)
     p.add_argument("--models", nargs="*", default=DEFAULT_MODELS)
+    p.add_argument("--modes", nargs="*", default=MODES,
+                   help="test-time modes: none, permute, random_src, spread_<k>, spread_all (attacker-spread curve)")
     p.add_argument("--out-name", default="ip_remap",
                    help="results sub-folder; use one per extra seed so seed 42 is never overwritten")
     args = p.parse_args()
@@ -28,8 +30,8 @@ def main():
     prepare_dataset(data_config(cfg))          # data never depends on the training seed
     data = load_processed(data_config(cfg))
     out = results_dir(cfg, args, args.out_name)
-    write_run_info(out / "run_info.json", cfg, {"models": args.models, "modes": MODES})
-    transforms = {m: make_transform(m, cfg["seed"], cfg["ip_remap"]["pool_size"]) for m in MODES}
+    write_run_info(out / "run_info.json", cfg, {"models": args.models, "modes": args.modes})
+    transforms = {m: make_transform(m, cfg["seed"], cfg["ip_remap"]["pool_size"]) for m in args.modes}
     summary = run_task_sequence(cfg, data, args.models, out, eval_transforms=transforms)
     last = summary[summary["after_task"] == summary["after_task"].max()]
     print(last.pivot_table(index="model", columns="ip_mode",
