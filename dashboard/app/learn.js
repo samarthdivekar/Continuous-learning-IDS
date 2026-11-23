@@ -62,14 +62,15 @@ async function render() {
   await labels();
   const m = await get("/live/model").catch(() => null);
   if (!m) { $("#le-hist", root).innerHTML = `<div class="empty">The model service is not reachable.</div>`; return; }
-  const runs = (m.history || []).filter((h) => !h.reset);
+  const hist = m.history || [];
+  const runs = hist.slice(hist.map((h) => !!h.reset).lastIndexOf(true) + 1);   // teachings since the last reset
   if (runs.length) check(runs.at(-1));
   $("#le-hist", root).innerHTML = runs.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>Update</th><th>Result</th>
       <th class="num">Labels used</th><th class="num">Old attacks: score before → after</th><th class="num">False alarms before → after</th></tr></thead><tbody>${
       runs.slice().reverse().map((h, k) => `<tr><td>#${runs.length - k}</td><td>${h.accepted ? `<span class="tag good">kept · v${int(h.version)}</span>` : `<span class="tag bad">rolled back</span>`}</td>
       <td class="num">${int(h.labelled_flows)}</td><td class="num">${f3(h.old_attacks_before?.macro_f1)} → ${f3(h.old_attacks_after?.macro_f1)}</td>
       <td class="num">${pct(h.old_attacks_before?.fpr, 2)} → ${pct(h.old_attacks_after?.fpr, 2)}</td></tr>`).join("")}</tbody></table></div>`
-    : `<div class="empty">Nothing taught yet: the detector is exactly as trained on the datasets (version ${int(m.version)}).</div>`;
+    : `<div class="empty">Nothing taught yet: the detector is exactly as trained on the datasets.</div>`;
 }
 
 async function labels() {

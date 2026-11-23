@@ -27,7 +27,7 @@ export async function mount(el) {
       <div class="card kpi"><div class="label">Traffic · last 5 min</div><div class="value num" id="mo-flows">–</div><div class="detail">network flows scored</div></div>
       <div class="card kpi"><div class="label">Alarms · last 5 min</div><div class="value num" id="mo-alarms">–</div><div class="detail" id="mo-alarms-d">confident detections</div></div>
       <div class="card kpi"><div class="label">Open incidents</div><div class="value num" id="mo-inc">–</div><div class="detail"><a href="#incidents">see why →</a></div></div>
-      <div class="card kpi"><div class="label">Detector</div><div class="value num" id="mo-model">–</div><div class="detail" id="mo-model-d">version</div></div>
+      <div class="card kpi"><div class="label">Detector</div><div class="value" id="mo-model">–</div><div class="detail" id="mo-model-d">version</div></div>
     </div>
     <div class="card" style="margin-top:16px">
       <h3>What happened, minute by minute</h3>
@@ -84,8 +84,11 @@ async function body() {
   $("#mo-alarms-d", root).textContent = s?.unsure_5min ? `${int(s.unsure_5min)} more too uncertain to alarm` : "confident detections";
   $("#mo-inc", root).textContent = inc ? int(inc.incidents.length) : "–";
   if (model) {
-    $("#mo-model", root).textContent = `v${model.version}`;
-    $("#mo-model-d", root).textContent = model.version ? `taught ${model.version} time${model.version > 1 ? "s" : ""} on live traffic` : "as trained on the datasets";
+    // the version counts every change (teaching AND resets), so count accepted teachings since the last reset instead
+    const h = model.history || [];
+    const taught = h.slice(h.map((x) => !!x.reset).lastIndexOf(true) + 1).filter((x) => x.accepted).length;
+    $("#mo-model", root).textContent = taught ? `Taught ${taught}×` : "Original";
+    $("#mo-model-d", root).textContent = taught ? `learned from your labels · version ${model.version}` : "exactly as trained on the datasets";
   }
   if (site) { await timeline(); await graph(); }
 }
