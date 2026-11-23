@@ -1,0 +1,51 @@
+[
+  {
+    "tag": "task0",
+    "seconds": 35.76732015609741,
+    "steps": 4740,
+    "final_loss": 2.992320844441565e-07,
+    "extra": {}
+  },
+  {
+    "tag": "task1",
+    "seconds": 60.683987855911255,
+    "steps": 8130,
+    "final_loss": 1.3061500681033067e-07,
+    "extra": {}
+  },
+  {
+    "tag": "task2",
+    "seconds": 62.420960664749146,
+    "steps": 8970,
+    "final_loss": 0.0,
+    "extra": {}
+  },
+  {
+    "tag": "task3",
+    "seconds": 75.0713038444519,
+    "steps": 10640,
+    "final_loss": 9.698230314825196e-06,
+    "extra": {}
+  },
+  {
+    "tag": "task4",
+    "seconds": 83.043940782547,
+    "steps": 11610,
+    "final_loss": 7.650665065739304e-05,
+    "extra": {}
+  },
+  {
+    "tag": "task5",
+    "seconds": 91.02611351013184,
+    "steps": 13430,
+    "final_loss": 8.154314627972781e-07,
+    "extra": {}
+  },
+  {
+    "tag": "task6",
+    "seconds": 108.25925874710083,
+    "steps": 14400,
+    "final_loss": 0.0003970768884755671,
+    "extra": {}
+  }
+]

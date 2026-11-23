@@ -1,0 +1,9 @@
+,pred_Benign,pred_BruteForce,pred_DoS,pred_WebAttack,pred_Infiltration,pred_Botnet,pred_PortScan,pred_DDoS
+true_Benign,327079,0,1,0,33,2,1,0
+true_BruteForce,15,1343,0,0,0,0,0,0
+true_DoS,1249,0,18608,0,0,0,0,0
+true_WebAttack,13,0,0,8,0,0,0,0
+true_Infiltration,14,0,0,0,14699,0,2783,0
+true_Botnet,0,0,0,0,0,257,0,0
+true_PortScan,87,0,0,0,449,0,19535,0
+true_DDoS,0,0,0,0,0,0,0,0

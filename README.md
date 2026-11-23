@@ -911,12 +911,107 @@ CIC-IDS2017 test windows of 5,000 flows. Laptop: GTX 1650 (4 GB), 8-core CPU, 24
   more than the flow rate of a small network. It is not an end-to-end figure: flow export, graph construction
   from raw traffic and the database are not in the timed path.
 
+### 9. Final research questions (CIC-IDS2017; `scripts/final_chain.ps1`, `scripts/spread_chain.ps1`)
+
+The four questions left open at the 50 % review, answered on CIC-IDS2017 with the same windows, splits and test
+flows as §2. Paired verdicts use the rule of §2 (both the bootstrap and the paired-t 95 % CI must exclude zero) and
+are all in `results/stats/comparisons.md`; the console shows this section under **Models → Final research questions**.
+CSE-CIC-IDS2018 versions of these runs are ready in `scripts/review_chain.ps1` / `review_chain2.ps1` but were not run.
+
+**RQ1 · Graph, or simple host counts?** Every model below learns the seven attacks one after another with replay.
+"Host counts" are per-window statistics of each flow's endpoints (`src/graph/host_context.py`): how many flows,
+hosts and ports its source touches, how many flows and sources its destination receives, flows per host pair.
+(`results/cicids2017/multiclass/continual/`, `continual_temporal/`)
+
+| Model | Interleaved (3 seeds) | Temporal (5 seeds) |
+|---|---|---|
+| **GNN + EWC + replay (ours)** | **0.964 ± 0.020** | **0.915 ± 0.031** |
+| XGBoost that keeps learning (replay) | 0.962 ± 0.005 | 0.907 ± 0.003 |
+| XGBoost + host counts (replay) | 0.966 ± 0.000 | 0.933 ± 0.009 |
+| Per-flow network + host counts + EWC + replay | 0.939 ± 0.009 | 0.869 ± 0.025 |
+| Per-flow network + EWC + replay | 0.928 ± 0.020 | 0.870 ± 0.009 |
+| *References retrained on all data at once:* GNN / per-flow + host counts / XGBoost | 0.951 / 0.979 / 0.974 | 0.935 / 0.930 / 0.903 |
+
+* **Against XGBoost with replay, with or without host counts: no detectable difference on either split**
+  (ours − XGBoost + counts: −0.002 interleaved, −0.018 temporal). A tree model that keeps learning with our replay
+  scheme is as accurate as the graph network on attacks it has seen, and more stable across seeds.
+* **Against a per-flow neural network given the same host counts, the graph is ahead on the temporal split**
+  (+0.046, both intervals exclude zero, indicative, n = 5); on the interleaved split +0.025 is not detectable.
+* Every replay-based model remembers the first attack (retention 0.986–1.000).
+
+**RQ1b · Unseen attacks with host counts** (binary leave-one-attack-out, seeds 42 / 43 / 44, % of the held-out
+attack's flows flagged; `results/cicids2017/binary/loao_ctx_seeds/`, GNN from `loao_seeds/`)
+
+| Held out | GNN (graph) | Per-flow network + host counts | XGBoost + host counts |
+|---|---|---|---|
+| DoS | 67.7 / 62.7 / 67.9 | **93.9 / 93.0 / 96.6** | 4.8 / 48.7 / 25.4 |
+| Infiltration | 67.7 / 50.9 / 56.6 | 49.4 / 49.5 / 49.2 | **97.9 / 98.0 / 98.0** |
+| WebAttack (24 flows) | 54.2 / 100 / 8.3 | 0 / 0 / 0 | **100 / 100 / 100** |
+| BruteForce | 0 / 0 / 0.8 | 0 / 0 / 0 | 1.2 / 35.1 / 0 |
+| Botnet | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+
+On CIC-IDS2017 the graph's unseen-attack advantage over per-flow models is reproduced by host counts alone: some
+host-count model catches as much of every unseen category as the GNN, or more, though not the same model each time. (On
+CSE-CIC-IDS2018 the GNN's 98.6 % on unseen DoS, §1, has not been compared with host counts.)
+
+**RQ2a · Shortcut features.** Destination port, protocol and both initial TCP window sizes blanked out in every
+window, temporal split, 5 seeds (`continual_temporal_noshortcut/`):
+
+| Model | All features | No shortcut features | Change |
+|---|---|---|---|
+| **GNN + EWC + replay (ours)** | 0.915 ± 0.031 | 0.899 ± 0.025 | −0.016 (not detectable) |
+| Per-flow network + EWC + replay | 0.870 ± 0.009 | 0.836 ± 0.015 | −0.034 |
+| Per-flow network + host counts + EWC + replay | 0.869 ± 0.025 | 0.816 ± 0.018 | −0.053 |
+
+**The graph relies least on the shortcut fields.** Without them it is ahead of both per-flow models, indicatively
+(+0.063 and +0.083, n = 5). This is the clearest evidence in the project that the graph itself adds something.
+
+**RQ2b · Attackers spread over many hosts.** The same trained models scored with each window's attack flows moved onto
+k fresh source hosts, benign traffic untouched (new `spread_<k>` modes in `src/graph/ip_remap.py`; 3 seeds;
+`attacker_spread_seeds/`):
+
+| Attack spread over | as recorded | 4 hosts | 16 | 64 | 256 | every flow | every source random (benign too) |
+|---|---|---|---|---|---|---|---|
+| **GNN (ours)** | 0.964 | 0.867 | 0.873 | 0.866 | 0.864 | 0.848 | 0.427 |
+| Per-flow network + host counts | 0.939 | 0.923 | 0.920 | 0.916 | 0.911 | 0.893 | 0.827 |
+| Per-flow network | 0.929 | 0.929 | 0.929 | 0.929 | 0.929 | 0.929 | 0.929 |
+
+The GNN loses about 0.10 as soon as an attack comes from four hosts instead of one, then stays flat out to a
+different host per flow; in seed 42 it still flagged ≥ 99.5 % of attack flows at every spread, so the loss is in
+naming the attack type, not in detecting it. The collapse to 0.43 reported in §5 needs benign traffic scrambled
+as well. Host counts degrade more gently.
+
+**RQ2c · The degree node feature.** Without the per-host connection counts it is given as node features, the GNN
+scores 0.882 ± 0.029 on the temporal split (5 seeds) against 0.915: −0.033, not a detectable difference.
+
+**RQ3 · Published continual-learning baselines** on the same graph network, with their papers' default settings,
+not tuned (`gnn_lwf`, `gnn_derpp`):
+
+| Method | Interleaved (3 seeds) | Temporal (5 seeds) | Retention |
+|---|---|---|---|
+| **EWC + replay (ours)** | **0.964 ± 0.020** | **0.915 ± 0.031** | 1.000 / 0.998 |
+| Replay only | 0.948 ± 0.016 | 0.848 ± 0.089 | 1.000 / 0.994 |
+| DER++ | 0.773 ± 0.073 | 0.726 ± 0.094 | 1.000 / 0.999 |
+| LwF | 0.107 ± 0.000 | 0.112 ± 0.000 | 0.000 / 0.000 |
+
+Ours is ahead of DER++ (+0.189 temporal, indicative) and far ahead of LwF. LwF learns each attack from new data only,
+forgets the previous one immediately and ends up calling all traffic benign on every seed, the known failure of
+distillation-only methods when classes arrive one at a time.
+
+**What the final experiments change.** The contribution is the continual-learning loop (replay, drift-triggered
+retraining behind a safety gate, the analyst layer), and it works with more than one model inside it: on attacks it
+has seen, XGBoost with the same replay is as accurate as the graph network. The graph earns its place where the
+lab shortcuts are removed (RQ2a) and in the structural explanations it gives analysts; its unseen-attack edge over
+per-flow models on CIC-IDS2017 is matched by host counts (RQ1b).
+
 ## Known limitations and honest caveats
 
 * **The GNN leans heavily on host topology.** When source hosts are randomised it falls to 0.431 (3 seeds)
   macro-F1 while the per-flow FFNN is unaffected. On these lab datasets each attack comes from very few
   hosts; a real network with many or spoofed attackers could look much more like the randomised case.
-  The graph's advantage (and its unseen-attack detection) should be read with this in mind.
+  The graph's advantage (and its unseen-attack detection) should be read with this in mind. The attacker-spread
+  curve (§9) refines this: spreading only the attack flows over 4 to 256 hosts costs about 0.10 and then stays
+  flat (0.964 → 0.86); the collapse to 0.43 needs benign sources scrambled as well.
   Training with randomised sources ([appendix](#appendix-topology-augmentation)) recovers 0.914 under randomisation, but costs in-distribution
   macro-F1 and stability: two trainings of seeds 42–44 gave 0.906 ± 0.043 and 0.938 ± 0.063 (default model
   0.964 ± 0.020), and the small WebAttack class was lost in three of the six trainings. The dependence can be
@@ -926,6 +1021,10 @@ CIC-IDS2017 test windows of 5,000 flows. Laptop: GTX 1650 (4 GB), 8-core CPU, 24
   in 2017 binary; on 2018 multiclass +0.075, not detectable, with the GNN's own seeds ranging 0.863–0.945. The FFNN has the lower false-positive rate on the interleaved
   split. The GNN's clearest advantage is detecting some *unseen* attack types (§1), and which ones is
   seed-dependent apart from DoS and DDoS.
+* **A strong tabular model with replay matches the graph on seen attacks (§9).** XGBoost that keeps learning with
+  the same replay, with or without host counts, shows no detectable difference from the GNN on either split, and on
+  CIC-IDS2017 host counts reproduce the GNN's unseen-attack advantage over per-flow models. The graph is ahead where
+  the dataset's shortcut fields are removed (§9, RQ2a). None of the §9 questions was repeated on CSE-CIC-IDS2018.
 * **The GNN is unstable on 2018 Infiltration.** Three runs of the identical configuration scored 0.855, 0.948
   and 0.945 macro-F1; the low one flagged 9,196 benign flows as Infiltration, the others a handful (§6). CUDA
   scatter non-determinism is enough to tip it, and the 2018 product-layer numbers (abstention, incidents)
@@ -940,10 +1039,9 @@ CIC-IDS2017 test windows of 5,000 flows. Laptop: GTX 1650 (4 GB), 8-core CPU, 24
   on both datasets. On top of replay it made no detectable difference on either split; on the temporal split it
   prevented two replay-only collapses, but the paired difference is not detectable (§2). The replay-budget sweep (§2) shows replay alone is
   flat from five stored windows per category on the interleaved split; it was not repeated on the temporal one.
-* **One experiment not run.** The planned extra-seed runs (window-size, both datasets' drift, IP-remap and
-  unseen-attack seeds, the topology re-run) are now in; the only item still outstanding is the 5-seed re-run
-  of the interleaved task-sequence table, which keeps three seeds. It is one command in the reproduce table;
-  nothing it would produce is claimed anywhere.
+* **Experiments not run.** The 5-seed re-run of the interleaved task-sequence table (it keeps three seeds), the
+  §9 questions on CSE-CIC-IDS2018 (commands ready in `scripts/review_chain.ps1` / `review_chain2.ps1`), A-GEM, and a
+  NetFlow-v2 dataset. Nothing they would produce is claimed anywhere.
 * **Small test classes.** WebAttack has 24 test flows and Botnet 73 in CIC-IDS2017; per-category numbers
   for them are noisy (one flow = 1–4 %).
 * **Validation selections are within noise.** The chosen λ = 10, γ = 0.9 beats neighbouring settings by

@@ -70,12 +70,18 @@ of the same session (optimistic); *temporal* trains on each attack's earlier tra
 * **Window size** (interleaved split, 3 seeds): 0.936 at 1,000 flows per window, 0.964 at 5,000 (default)
   and 0.784 at 20,000. The per-flow FFNN scores 0.889, 0.928 and 0.889, so the graph's advantage holds at
   1,000 and reverses at 20,000. Test sets differ between sizes.
+* **Against simpler models** (CIC-IDS2017, README §9): XGBoost that keeps learning with the same replay scores
+  0.962 / 0.907 (interleaved / temporal), 0.966 / 0.933 with per-window host counts: no detectable difference from
+  this model. Without the shortcut fields (destination port, protocol, initial window sizes) this model loses
+  0.016 and the per-flow networks 0.034–0.053, leaving it ahead of them (indicative, 5 seeds). Published
+  baselines on the same network: DER++ 0.726, LwF 0.112 (temporal).
 
 ## Known failure modes
 
 * **Topology dependence.** When each flow's source host is randomised at test time, macro-F1 falls from 0.952
   to 0.431 on CIC-IDS2017 (3 seeds, every seed 0.427–0.436) and from 0.922 to 0.729 on CSE-CIC-IDS2018
-  (3 seeds, 0.690–0.754), below the per-flow FFNN, which is unaffected.
+  (3 seeds, 0.690–0.754), below the per-flow FFNN, which is unaffected. Spreading only the attack flows over 4 to
+  256 hosts costs about 0.10 on CIC-IDS2017 (0.964 → 0.864–0.873, 3 seeds) and then stays flat.
 * **Seed instability.** Unseen-attack detection for BruteForce and Botnet varies run to run across three seeds; on
   CSE-CIC-IDS2018 the identical seed-42 configuration scored 0.855, 0.948 and 0.945 in three trainings, and one run flagged 9,196 benign flows as
   Infiltration where an identical run flagged 3.

@@ -18,6 +18,13 @@ Do not edit by hand — rerun the experiments and this script instead.
 | GNN + replay only | 3 | – | 0.988 ± 0.006 | 0.948 ± 0.016 | 1.000 ± 0.000 | 0.12% ± 0.05 | -0.040 |
 | GNN joint retrain (upper bound, not continual) | 3 | – | 0.998 ± 0.003 | 0.951 ± 0.015 | 1.000 ± 0.000 | 0.06% ± 0.01 | 0.031 |
 | FFNN joint retrain (upper bound, not continual) | 3 | – | 0.993 ± 0.001 | 0.955 ± 0.012 | 1.000 ± 0.000 | 0.03% ± 0.01 | -0.020 |
+| GNN + LwF (published baseline) | 3 | – | 0.753 ± 0.000 | 0.107 ± 0.000 | 0.000 ± 0.000 | 0.02% ± 0.04 | -0.487 |
+| GNN + DER++ (published baseline) | 3 | – | 0.991 ± 0.006 | 0.773 ± 0.073 | 1.000 ± 0.000 | 0.09% ± 0.07 | -0.114 |
+| FFNN + host context + EWC + replay | 3 | 100 / 1 | 0.998 ± 0.001 | 0.939 ± 0.009 | 1.000 ± 0.000 | 0.07% ± 0.01 | -0.006 |
+| FFNN + host context, joint retrain | 3 | – | 1.000 ± 0.000 | 0.979 ± 0.014 | 1.000 ± 0.000 | 0.06% ± 0.00 | 0.005 |
+| XGBoost that keeps learning (replay) | 3 | – | 0.992 ± 0.000 | 0.962 ± 0.005 | 1.000 ± 0.000 | 0.04% ± 0.00 | -0.024 |
+| XGBoost joint retrain | 3 | – | 0.994 ± 0.000 | 0.974 ± 0.000 | 1.000 ± 0.000 | 0.01% ± 0.00 | -0.015 |
+| XGBoost + host context (replay) | 3 | – | 0.999 ± 0.000 | 0.966 ± 0.000 | 1.000 ± 0.000 | 0.08% ± 0.03 | -0.000 |
 | GNN + EWC + replay, topology-augmented (appendix) | 3 | 10 / 0.9 | 0.996 ± 0.000 | 0.906 ± 0.043 | 1.000 ± 0.000 | 0.12% ± 0.07 | -0.135 |
 
 Task order: BruteForce → DoS → WebAttack → Infiltration → Botnet → PortScan → DDoS. Metrics after the final task; 'seen' = test windows of all tasks.
@@ -105,6 +112,13 @@ Task order: BruteForce → DoS → WebAttack → Infiltration → Botnet → Por
 | GNN + replay only | 5 | – | 0.988 ± 0.010 | 0.848 ± 0.089 | 0.994 ± 0.002 | 0.08% ± 0.07 | -0.122 |
 | GNN joint retrain (upper bound, not continual) | 5 | – | 0.998 ± 0.002 | 0.935 ± 0.008 | 0.997 ± 0.002 | 0.04% ± 0.03 | -0.005 |
 | FFNN joint retrain (upper bound, not continual) | 4 | – | 0.976 ± 0.001 | 0.896 ± 0.003 | 0.995 ± 0.005 | 0.02% ± 0.01 | -0.013 |
+| GNN + LwF (published baseline) | 5 | – | 0.812 ± 0.000 | 0.112 ± 0.000 | 0.000 ± 0.000 | 0.00% ± 0.00 | -0.424 |
+| GNN + DER++ (published baseline) | 5 | – | 0.975 ± 0.015 | 0.726 ± 0.094 | 0.999 ± 0.001 | 0.15% ± 0.04 | -0.109 |
+| FFNN + host context + EWC + replay | 5 | 100 / 1 | 0.987 ± 0.005 | 0.869 ± 0.025 | 0.999 ± 0.001 | 0.03% ± 0.02 | -0.028 |
+| FFNN + host context, joint retrain | 5 | – | 0.995 ± 0.002 | 0.930 ± 0.013 | 0.996 ± 0.004 | 0.00% ± 0.00 | 0.006 |
+| XGBoost that keeps learning (replay) | 5 | – | 0.988 ± 0.001 | 0.907 ± 0.003 | 0.986 ± 0.003 | 0.03% ± 0.02 | -0.031 |
+| XGBoost joint retrain | 5 | – | 0.988 ± 0.000 | 0.903 ± 0.005 | 0.987 ± 0.002 | 0.00% ± 0.00 | -0.028 |
+| XGBoost + host context (replay) | 5 | – | 0.999 ± 0.000 | 0.933 ± 0.009 | 0.998 ± 0.004 | 0.10% ± 0.02 | -0.000 |
 
 Task order: BruteForce → DoS → WebAttack → Infiltration → Botnet → PortScan → DDoS. Metrics after the final task; 'seen' = test windows of all tasks.
 
@@ -179,6 +193,83 @@ Task order: BruteForce → DoS → WebAttack → Infiltration → Botnet → Por
 | **GNN + EWC + replay (ours)** | 42 43 44 | 0.951 ± 0.006 | 0.951 ± 0.006 | 0.431 ± 0.005 |
 | FFNN + EWC + replay (ablation) | 42 43 44 | 0.928 ± 0.020 | 0.928 ± 0.020 | 0.928 ± 0.020 |
 | GNN + EWC + replay, topology-augmented (appendix) | 42 | 0.969 | 0.969 | 0.914 |
+
+### cicids2017 — multiclass — attacker spread: attack flows moved onto k fresh source hosts (macro-F1, mean ± std over seeds)
+
+| Model | Seeds | none | spread_4 | spread_16 | spread_64 | spread_256 | spread_all | random_src |
+|---|---|---|---|---|---|---|---|---|
+| **GNN + EWC + replay (ours)** | 42 43 44 | 0.964 ± 0.017 | 0.867 ± 0.049 | 0.873 ± 0.051 | 0.866 ± 0.051 | 0.864 ± 0.051 | 0.848 ± 0.039 | 0.427 ± 0.019 |
+| FFNN + EWC + replay (ablation) | 42 43 44 | 0.929 ± 0.031 | 0.929 ± 0.031 | 0.929 ± 0.031 | 0.929 ± 0.031 | 0.929 ± 0.031 | 0.929 ± 0.031 | 0.929 ± 0.031 |
+| FFNN + host context + EWC + replay | 42 43 44 | 0.939 ± 0.009 | 0.923 ± 0.007 | 0.920 ± 0.007 | 0.916 ± 0.011 | 0.911 ± 0.018 | 0.893 ± 0.010 | 0.827 ± 0.012 |
+
+### cicids2017 — multiclass — task sequence (temporal split, shortcut features removed: dst_port, protocol, init-window bytes, test, mean ± std over seeds [42, 43, 44, 45, 46])
+
+| Model | Seeds | EWC λ / γ | Accuracy (seen) | Macro-F1 (seen) | Retention (task-1 recall) | FPR | BWT (category recall) |
+|---|---|---|---|---|---|---|---|
+| **GNN + EWC + replay (ours)** | 5 | 10 / 0.9 | 0.990 ± 0.009 | 0.899 ± 0.025 | 0.998 ± 0.001 | 0.06% ± 0.04 | -0.055 |
+| FFNN + EWC + replay (ablation) | 5 | 10 / 0.9 | 0.974 ± 0.002 | 0.836 ± 0.015 | 0.986 ± 0.001 | 0.09% ± 0.02 | -0.027 |
+| FFNN + host context + EWC + replay | 5 | 100 / 1 | 0.984 ± 0.002 | 0.816 ± 0.018 | 0.991 ± 0.003 | 0.12% ± 0.03 | -0.036 |
+
+Task order: BruteForce → DoS → WebAttack → Infiltration → Botnet → PortScan → DDoS. Metrics after the final task; 'seen' = test windows of all tasks.
+
+**Macro-F1 over time**
+
+| Model | after 1 (BruteForce) | after 2 (DoS) | after 3 (WebAttack) | after 4 (Infiltration) | after 5 (Botnet) | after 6 (PortScan) | after 7 (DDoS) |
+|---|---|---|---|---|---|---|---|
+| **GNN + EWC + replay (ours)** | 0.996 | 0.995 | 0.866 | 0.904 | 0.911 | 0.913 | 0.899 |
+| FFNN + EWC + replay (ablation) | 0.996 | 0.924 | 0.768 | 0.829 | 0.825 | 0.802 | 0.836 |
+
+**Retention over time**
+
+| Model | after 1 (BruteForce) | after 2 (DoS) | after 3 (WebAttack) | after 4 (Infiltration) | after 5 (Botnet) | after 6 (PortScan) | after 7 (DDoS) |
+|---|---|---|---|---|---|---|---|
+| **GNN + EWC + replay (ours)** | 0.999 | 0.995 | 0.994 | 0.994 | 0.994 | 0.993 | 0.998 |
+| FFNN + EWC + replay (ablation) | 0.984 | 0.985 | 0.986 | 0.986 | 0.985 | 0.986 | 0.986 |
+
+**FPR over time**
+
+| Model | after 1 (BruteForce) | after 2 (DoS) | after 3 (WebAttack) | after 4 (Infiltration) | after 5 (Botnet) | after 6 (PortScan) | after 7 (DDoS) |
+|---|---|---|---|---|---|---|---|
+| **GNN + EWC + replay (ours)** | 0.01% | 0.12% | 0.07% | 0.07% | 0.08% | 0.08% | 0.06% |
+| FFNN + EWC + replay (ablation) | 0.00% | 0.00% | 0.02% | 0.03% | 0.06% | 0.09% | 0.09% |
+
+### cicids2017 — multiclass — task sequence (temporal split, GNN without the degree node feature, test, mean ± std over seeds [42, 43, 44, 45, 46])
+
+| Model | Seeds | EWC λ / γ | Accuracy (seen) | Macro-F1 (seen) | Retention (task-1 recall) | FPR | BWT (category recall) |
+|---|---|---|---|---|---|---|---|
+| **GNN + EWC + replay (ours)** | 5 | 10 / 0.9 | 0.984 ± 0.003 | 0.882 ± 0.029 | 0.998 ± 0.003 | 0.07% ± 0.04 | -0.093 |
+
+Task order: BruteForce → DoS → WebAttack → Infiltration → Botnet → PortScan → DDoS. Metrics after the final task; 'seen' = test windows of all tasks.
+
+**Macro-F1 over time**
+
+| Model | after 1 (BruteForce) | after 2 (DoS) | after 3 (WebAttack) | after 4 (Infiltration) | after 5 (Botnet) | after 6 (PortScan) | after 7 (DDoS) |
+|---|---|---|---|---|---|---|---|
+| **GNN + EWC + replay (ours)** | 0.996 | 0.995 | 0.873 | 0.908 | 0.903 | 0.903 | 0.882 |
+
+**Retention over time**
+
+| Model | after 1 (BruteForce) | after 2 (DoS) | after 3 (WebAttack) | after 4 (Infiltration) | after 5 (Botnet) | after 6 (PortScan) | after 7 (DDoS) |
+|---|---|---|---|---|---|---|---|
+| **GNN + EWC + replay (ours)** | 0.999 | 0.997 | 0.998 | 0.997 | 0.997 | 0.958 | 0.998 |
+
+**FPR over time**
+
+| Model | after 1 (BruteForce) | after 2 (DoS) | after 3 (WebAttack) | after 4 (Infiltration) | after 5 (Botnet) | after 6 (PortScan) | after 7 (DDoS) |
+|---|---|---|---|---|---|---|---|
+| **GNN + EWC + replay (ours)** | 0.01% | 0.11% | 0.04% | 0.06% | 0.08% | 0.08% | 0.07% |
+
+### cicids2017 — binary — leave-one-attack-out with window host context, no graph (seeds 42 43 44)
+
+| Held-out category | FFNN + host context detection, % per seed | XGBoost + host context detection, % per seed |
+|---|---|---|
+| Botnet | 0.0 / 0.0 / 0.0 | 0.0 / 0.0 / 0.0 |
+| BruteForce | 0.0 / 0.0 / 0.0 | 1.2 / 35.1 / 0.0 |
+| DDoS | 100.0 / 100.0 / 100.0 | 100.0 / 100.0 / 100.0 |
+| DoS | 93.9 / 93.0 / 96.6 | 4.8 / 48.7 / 25.4 |
+| Infiltration | 49.4 / 49.5 / 49.2 | 98.0 / 98.0 / 98.0 |
+| PortScan | 100.0 / 100.0 / 100.0 | 92.9 / 92.9 / 99.9 |
+| WebAttack | 0.0 / 0.0 / 0.0 | 100.0 / 100.0 / 100.0 |
 
 ### cicids2017 — validation tuning (epochs / replay loss)
 
