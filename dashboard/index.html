@@ -9,156 +9,59 @@
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="app/app.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 </head>
 <body>
 <div class="shell">
 
-<!-- ======================= sidebar: where you are, and whether the system is up ======================= -->
 <aside class="sidebar" id="sidebar" aria-label="Main navigation">
   <div class="side-brand">
     <div class="brand-mark" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="6" r="2.2"/><circle cx="12" cy="18" r="2.2"/><circle cx="12" cy="10" r="1.6"/><path d="M6.8 7.2 10.6 9.3M17.2 7.2l-3.8 2.1M12 11.7V15.8"/></svg>
     </div>
-    <div class="brand-text">
-      <h1>GNN-IDS</h1>
-      <p>Continual graph intrusion detection</p>
-    </div>
+    <div class="brand-text"><h1>GNN-IDS</h1><p>Learns new attacks without forgetting</p></div>
   </div>
 
   <nav class="nav" role="tablist" aria-label="Sections">
-    <div class="nav-section">Operate</div>
-    <button class="tab nav-item on" data-view="overview" data-group="Operate" title="The headline results in one screen">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
-      <span class="nav-label">Overview</span><span class="nav-key">1</span></button>
-    <button class="tab nav-item" data-view="soc" data-group="Operate" title="Alerts grouped into incidents, with explanations and approve/reject">
+    <button class="tab nav-item on" data-view="monitor" title="Is the network under attack right now?">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+      <span class="nav-label">Monitor</span><span class="badge hidden" id="nav-alarm">ALERT</span></button>
+    <button class="tab nav-item" data-view="incidents" title="What happened, why it was flagged, what to do">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="M12 8.5v4.5M12 16.5v.01"/></svg>
-      <span class="nav-label">Incident queue</span><span class="nav-key">2</span></button>
-    <button class="tab nav-item" data-view="sites" data-group="Operate" title="Real traffic, the cyber range and the sandbox: score, label and adapt">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="6" rx="1"/><rect x="13" y="14" width="8" height="6" rx="1"/><path d="M7 10v4h10M7 14h0"/></svg>
-      <span class="nav-label">Live sites</span><span class="badge hidden" id="sites-badge">LIVE</span><span class="nav-key">3</span></button>
-
-    <div class="nav-section">Evaluate</div>
-    <button class="tab nav-item" data-view="models" data-group="Evaluate" title="Accuracy, forgetting, unseen attacks and the IP-leakage test">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18"/><rect x="5" y="11" width="3" height="7" rx="1"/><rect x="10.5" y="5" width="3" height="13" rx="1"/><rect x="16" y="8" width="3" height="10" rx="1"/></svg>
-      <span class="nav-label">Models</span><span class="nav-key">4</span></button>
-    <button class="tab nav-item" data-view="adapt" data-group="Evaluate" title="Drift detection, retraining, novelty, abstention and alert load">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></svg>
-      <span class="nav-label">Adaptation &amp; trust</span><span class="nav-key">5</span></button>
-    <button class="tab nav-item" data-view="live" data-group="Evaluate" title="Replay the recorded dataset through the models: watch ADWIN flag drift and the models adapt">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.5 6 5-12 2.5 6h4"/></svg>
-      <span class="nav-label">Drift replay</span><span class="badge hidden" id="live-badge">DEMO</span><span class="nav-key">6</span></button>
-    <button class="tab nav-item" data-view="repro" data-group="Evaluate" title="Data, settings and how to reproduce every number">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3h5M10.5 3v6.2L5.2 18.4A1.8 1.8 0 0 0 6.8 21h10.4a1.8 1.8 0 0 0 1.6-2.6L13.5 9.2V3"/><path d="M7.6 15h8.8"/></svg>
-      <span class="nav-label">Reproducibility</span><span class="nav-key">7</span></button>
-
-    <div class="nav-section">More</div>
-    <button class="tab nav-item" data-view="explorer" data-group="More" title="See one traffic window as a graph of hosts and flows">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="10" cy="18" r="2.5"/><path d="M8.4 6.4l7.2 1.2M6.9 8.4l2.3 7.2M16.5 10.1l-4.9 5.9"/></svg>
-      <span class="nav-label">Graph explorer</span><span class="nav-key">8</span></button>
-    <button class="tab nav-item" data-view="classify" data-group="More" title="Classify a held-out window or an uploaded CSV of flows">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5M8.5 13h7M8.5 16.5h4.5"/></svg>
-      <span class="nav-label">Classify</span><span class="nav-key">9</span></button>
+      <span class="nav-label">Incidents</span><span class="badge hidden" id="nav-inc"></span></button>
+    <button class="tab nav-item" data-view="learn" title="Teach it a new attack; a safety check stops it from forgetting">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l8-4 8 4-8 4z"/><path d="M7 9v5c0 1.7 2.2 3 5 3s5-1.3 5-3V9"/></svg>
+      <span class="nav-label">Learn</span></button>
+    <button class="tab nav-item" data-view="results" title="The measured results, in five questions">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+      <span class="nav-label">Results</span></button>
   </nav>
 
   <div class="side-foot">
     <div class="status" aria-label="Service status">
-      <div class="status-row" id="pill-api" title="Public API on port 8000"><i class="dot"></i><span class="status-name">API</span><span class="status-val">…</span></div>
-      <div class="status-row" id="pill-ml" title="Model service on port 8001"><i class="dot"></i><span class="status-name">Model service</span><span class="status-val">…</span></div>
-      <div class="status-row" id="pill-db" title="Database (SQLite locally)"><i class="dot"></i><span class="status-name">Database</span><span class="status-val">…</span></div>
-      <div class="status-row" id="pill-stream"><i class="dot"></i><span class="status-name">Stream</span><span class="status-val">idle</span></div>
+      <div class="status-row" id="pill-api"><i class="dot"></i><span class="status-name">API</span><span class="status-val">…</span></div>
+      <div class="status-row" id="pill-ml"><i class="dot"></i><span class="status-name">Model</span><span class="status-val">…</span></div>
     </div>
+    <a class="btn small adv-link" href="advanced/" title="Every experiment, table and setting">Advanced console &rarr;</a>
     <div class="side-tools">
-      <button class="icon-btn" id="tour-btn" aria-label="Start the guided tour" title="Guided tour">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>
-      <button class="icon-btn" id="help-btn" aria-label="Help and glossary" title="Help (?)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .9-1 1.6v.6M12 17v.01"/></svg></button>
-      <button class="icon-btn" id="present-btn" aria-label="Presentation mode" aria-pressed="false" title="Presentation mode">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20.5h8M12 16v4.5"/></svg></button>
       <button class="icon-btn" id="theme-btn" aria-label="Toggle light or dark theme" title="Light / dark">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.6 6.6 0 0 0 9.7 9.7z"/></svg></button>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
     </div>
   </div>
 </aside>
-<div class="nav-scrim hidden" id="nav-scrim"></div>
 
-<!-- ======================= main column: context bar, then the page ======================= -->
 <div class="main-col">
-  <header class="topbar">
-    <button class="icon-btn menu-btn" id="menu-btn" aria-label="Open navigation">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
-    <div class="crumb"><span id="crumb-group">Operate</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><b id="crumb-title">Overview</b></div>
-
-    <div class="context">
-      <div class="ctx">
-        <span class="ctx-label">Dataset</span>
-        <div class="seg" id="ds-seg" role="group" aria-label="dataset">
-          <button data-v="cicids2017" class="on">CIC-IDS2017</button>
-          <button data-v="csecicids2018">CSE-CIC-IDS2018</button>
-        </div>
-      </div>
-      <label class="toggle" title="Off: the deployed model only. On: every baseline and ablation.">
-        <input type="checkbox" id="compare-toggle"><span class="track" aria-hidden="true"><i></i></span><span>Compare models</span></label>
-    </div>
-
-    <button class="search-btn" id="search-btn" aria-label="Open the command palette">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
-      <span class="search-text">Jump to…</span><span class="kbd">Ctrl K</span></button>
-  </header>
-
   <div id="banner" class="banner hidden"></div>
   <main>
-    <section class="view on" id="view-overview"></section>
-    <section class="view" id="view-soc"></section>
-    <section class="view" id="view-live"></section>
-    <section class="view" id="view-sites"></section>
-    <section class="view" id="view-explorer"></section>
-    <section class="view" id="view-classify"></section>
-    <section class="view" id="view-models"></section>
-    <section class="view" id="view-adapt"></section>
-    <section class="view" id="view-repro"></section>
+    <section class="view on" id="view-monitor"></section>
+    <section class="view" id="view-incidents"></section>
+    <section class="view" id="view-learn"></section>
+    <section class="view" id="view-results"></section>
   </main>
 </div>
 </div>
-
-<aside class="drawer hidden" id="help" role="dialog" aria-label="Help">
-  <div class="drawer-head"><h2>How to use this console</h2><button class="icon-btn" id="help-close" aria-label="Close">&#x2715;</button></div>
-  <p class="muted">This console watches network traffic as a <b>graph</b> &mdash; computers are dots, conversations between them are lines &mdash;
-  and flags attacks. It keeps learning new attack types without forgetting old ones.</p>
-  <h3>Where to start</h3>
-  <ol class="steps">
-    <li><b>Take the tour</b> &mdash; the ▶ button at the bottom of the sidebar walks you through the console in five steps.</li>
-    <li><b>Overview</b> &mdash; the results in one screen.</li>
-    <li><b>Incident queue</b> &mdash; what an analyst works through: incidents, why they were flagged, what to do.</li>
-    <li><b>Live sites</b> &mdash; the live view: replay a recorded attack, run the cyber range, or feed a sensor; then label and adapt.</li>
-    <li><b>Drift replay</b> (under Evaluate) &mdash; replays the recorded dataset through the models to show drift detection and self-updating.</li>
-    <li><b>Graph explorer</b> (under More) &mdash; see an attack as a shape: scans fan out, floods fan in.</li>
-  </ol>
-  <p class="muted">The bar at the top sets the context for every page: the dataset (2017 / 2018) and <b>Compare models</b>,
-  which adds every baseline next to the deployed model.
-  Keys <span class="kbd">1</span>&ndash;<span class="kbd">9</span> switch pages, <span class="kbd">?</span> opens this panel and
-  <span class="kbd">Ctrl</span>+<span class="kbd">K</span> opens the command palette: jump to any page, switch dataset,
-  open an incident by number, or start and stop the drift replay.</p>
-  <h3>Glossary</h3>
-  <dl class="gloss">
-    <dt>Flow</dt><dd>One network conversation between two computers, summarised by 83 numbers (duration, packets, bytes&hellip;).</dd>
-    <dt>Window</dt><dd>5,000 consecutive flows turned into one graph.</dd>
-    <dt>Task</dt><dd>A period in which a new kind of attack appears. The model learns tasks one after another.</dd>
-    <dt>Macro-F1</dt><dd>Detection quality averaged over every category, so rare attacks count as much as common ones. 1.0 is perfect.</dd>
-    <dt>Retention</dt><dd>Recall on the first attack type learned, after learning all the others. 1.0 = nothing forgotten.</dd>
-    <dt>False-positive rate</dt><dd>Share of normal traffic wrongly flagged. Every 0.1% is an alarm someone must dismiss.</dd>
-    <dt>Forgetting (BWT)</dt><dd>How much older tasks got worse after later training. Closer to 0 is better.</dd>
-    <dt>EWC</dt><dd>Protects the weights that mattered for old attacks while learning new ones.</dd>
-    <dt>Replay</dt><dd>Keeps a small sample of old traffic graphs and rehearses them during training.</dd>
-    <dt>Drift / ADWIN</dt><dd>Traffic changes over time. ADWIN watches the error rate and triggers an update when it shifts.</dd>
-    <dt>Incident</dt><dd>A group of alerts that belong together (same attacker or same victim), reviewed as one item.</dd>
-    <dt>Abstain</dt><dd>When the model is not sure enough it passes the flow to a human instead of guessing.</dd>
-    <dt>Dry run</dt><dd>Proposed firewall rules are shown and recorded, never applied.</dd>
-  </dl>
-</aside>
-<div class="scrim hidden" id="help-scrim"></div>
-
-<script type="module" src="js/main.js"></script>
+<script type="module" src="app/main.js"></script>
 </body>
 </html>

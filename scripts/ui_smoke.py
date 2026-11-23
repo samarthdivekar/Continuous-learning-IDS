@@ -24,7 +24,8 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-PAGES = {
+SIMPLE = ["monitor", "incidents", "learn", "results"]      # the simple console at /
+PAGES = {                                                    # the advanced console at /advanced/
     "overview": [], "soc": [], "live": [], "sites": [], "explorer": [], "classify": [],
     "models": ["Accuracy & forgetting", "Unseen attacks & IP leakage", "Final research questions"],
     "adapt": ["Drift & retraining", "Trust: novelty, abstention, alert load"],
@@ -32,9 +33,9 @@ PAGES = {
 }
 
 
-def check_page(page, view: str, sub: str | None, ml_down: bool, errors: list, timeout_ms: int) -> list[str]:
+def check_page(page, view: str, sub: str | None, ml_down: bool, errors: list, timeout_ms: int, prefix: str = "") -> list[str]:
     errors.clear()
-    page.goto(f"{BASE}/#{view}")
+    page.goto(f"{BASE}{prefix}/#{view}")
     page.wait_for_load_state("domcontentloaded")
     if sub:
         page.get_by_role("button", name=sub, exact=True).click()
@@ -95,19 +96,20 @@ def main() -> int:
             page.on("requestfailed", lambda r: errors.append(
                 ("console", f"request failed: {r.url.replace(BASE, '')} ({r.failure})", None)))
 
-            page.goto(f"{BASE}/#overview")
+            page.goto(f"{BASE}/advanced/#overview")
             page.wait_for_timeout(2500)
             ml_state = page.locator("#pill-ml .status-val").inner_text().strip()
             ml_down = ml_state != "online"
             if args.expect_ml != "auto" and ml_down != (args.expect_ml == "down"):
                 failures.append(f"[{layout}/{theme}] model service is '{ml_state}', expected {args.expect_ml}")
-            for view, subs in PAGES.items():
+            pages = [("", v, []) for v in SIMPLE] + [("/advanced", v, subs) for v, subs in PAGES.items()]
+            for prefix, view, subs in pages:
                 for sub in (subs or [None]):
                     if layout == "phone":                    # sub-tabs are reached the same way on a phone
                         page.evaluate("document.body.classList.remove('nav-open')")
-                    probs = check_page(page, view, sub, ml_down, errors, args.wait)
+                    probs = check_page(page, view, sub, ml_down, errors, args.wait, prefix)
                     checked += 1
-                    where = f"[{layout}/{theme}/{ds}/{mode}{'/compare' if compare == '1' else ''}] {view}{' › ' + sub if sub else ''}"
+                    where = f"[{layout}/{theme}/{ds}/{mode}{'/compare' if compare == '1' else ''}] {prefix or '/'} {view}{' › ' + sub if sub else ''}"
                     failures += [f"{where}: {x}" for x in probs]
                     print(f"{'FAIL' if probs else 'ok  '} {where}")
             ctx.close()
