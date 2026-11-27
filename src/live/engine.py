@@ -19,6 +19,7 @@ and restored when the service starts, so what the model learned survives a resta
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 import threading
 import time
 from pathlib import Path
@@ -64,6 +65,9 @@ class LiveEngine:
         self.live_graphs: list[Data] = []    # every labelled live window an accepted update learned from
         self.restored_from: str | None = None
         self._eval_set = None
+        # War Room (additive): what an update is doing right now, and the weights it started from
+        self.progress: dict = {"busy": False}
+        self.last_base_model: dict | None = None
 
     # ------------------------------------------------------------------ setup
     @property
@@ -240,7 +244,9 @@ class LiveEngine:
         with self.svc.lock:
             learner = self.ensure()
             g = self.graph(context + flows)
+            t_inf = time.perf_counter()
             logits, _ = learner.predict_details(g)
+            infer_ms = (time.perf_counter() - t_inf) * 1000.0      # the GNN forward pass on this graph only
             logits = logits[len(context):]
         probs = torch.softmax(torch.from_numpy(logits), dim=-1).numpy()
         pred = probs.argmax(1)
@@ -254,7 +260,7 @@ class LiveEngine:
                 "probs": probs.round(5).tolist(), "novelty": [round(float(e), 4) for e in energy],
                 "unfamiliar": [bool(u) for u in unfamiliar], "threshold": self.threshold,
                 "unsure": [bool(u) for u in unsure], "category_uncertain": [bool(u) for u in cat_uncertain],
-                "alpha": ALPHA,
+                "alpha": ALPHA, "infer_ms": round(infer_ms, 2),
                 "counts": {names[i]: int((pred == i).sum()) for i in np.unique(pred)}}
 
     def explain(self, flows: list[dict], edge: int) -> dict:
@@ -375,20 +381,27 @@ class LiveEngine:
                 if not graphs:
                     return {"accepted": False, "reason": "no labelled flows", "version": version}
                 clone = self._clone()
+                # the weights this update starts from (the War Room's naive comparison starts from the same)
+                self.last_base_model = {k: v.detach().clone() for k, v in self.learner.model.state_dict().items()}
             n_labelled = int(sum(int(g.label_mask.sum()) for g in graphs))
             n_hold = sum(len(h) for h in hold)
+            max_epochs = int(epochs or LIVE_MAX_EPOCHS)
+            self.progress = {"busy": True, "kind": "teach", "phase": "measuring old attacks before", "epoch": 0,
+                             "epochs_max": max_epochs, "started": t0}
             before = self._old_attack_metrics(clone)
             site_before = self._site_fpr(clone, graphs, hold)
             # The gate as early stopping: train one epoch at a time and keep the LAST epoch that passes every
             # check. More epochs learn the new traffic more (fewer false alarms on it) but forget more; on the
             # cyber range, 3 epochs at once lost WebAttack while 1 epoch passed (README, live traffic).
-            max_epochs = int(epochs or LIVE_MAX_EPOCHS)
             best, best_eval, epochs_kept = None, None, 0
             first_eval = None
             for e in range(1, max_epochs + 1):
+                self.progress.update(phase="training (replay + EWC)", epoch=e)
                 clone.learn(graphs, tag=f"live_v{version + 1}_e{e}", epochs=1, finalize=False)
+                self.progress.update(phase="safety check")
                 ev = (self._old_attack_metrics(clone), self._site_fpr(clone, graphs, hold))
                 why = self._gate(before, site_before, ev[0], ev[1], n_hold)
+                self.progress["last_gate"] = why or "passed"
                 first_eval = first_eval or (ev, why)
                 if why:
                     break
@@ -409,6 +422,7 @@ class LiveEngine:
                     self.version += 1
                     self.live_graphs.extend(graphs)
                 rec = {"accepted": accepted, "version": self.version, "windows": len(graphs),
+                       "at": datetime.now(timezone.utc).isoformat(),
                        "labelled_flows": n_labelled, "seconds": round(time.time() - t0, 1),
                        "epochs_kept": epochs_kept, "epochs_max": max_epochs,
                        "old_attacks_before": before, "old_attacks_after": after,
@@ -421,7 +435,48 @@ class LiveEngine:
                     rec["saved"] = True
             return rec
         finally:
+            self.progress = {"busy": False, "kind": "teach", "phase": "done", "seconds": round(time.time() - t0, 1)}
             self._adapt_lock.release()
+
+    # ------------------------------------------------------------ named snapshots (War Room demo start)
+    def snapshot_dir(self) -> Path:
+        return self.state_path.parent / "snapshots"
+
+    @staticmethod
+    def _snapshot_name(name: str) -> str:
+        import re
+        if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,39}", str(name)):
+            raise ValueError("snapshot name: 1-40 lowercase letters, digits, '_' or '-'")
+        return name
+
+    def save_snapshot(self, name: str) -> dict:
+        """Keep the live model as it is now under `name` (e.g. the War Room's taught-on-the-range start)."""
+        import shutil
+        with self.svc.lock:
+            self.ensure()
+            self._save()
+            dest = self.snapshot_dir() / f"{self._snapshot_name(name)}.pt"
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(self.state_path, dest)
+        return {"saved": name, "version": self.version, "path": str(dest)}
+
+    def load_snapshot(self, name: str) -> dict:
+        """Make a named snapshot the live model again (a new version number, so the change is visible)."""
+        import shutil
+        src = self.snapshot_dir() / f"{self._snapshot_name(name)}.pt"
+        if not src.exists():
+            raise FileNotFoundError(f"no snapshot {name!r}; save one first")
+        with self.svc.lock:
+            shutil.copyfile(src, self.state_path)
+            self.learner = None
+            self._build(restore=True)
+            self.version += 1
+        self.history.append({"restored_snapshot": name, "version": self.version})
+        return {"loaded": name, "version": self.version}
+
+    def snapshots(self) -> list[str]:
+        d = self.snapshot_dir()
+        return sorted(p.stem for p in d.glob("*.pt")) if d.exists() else []
 
     def fpr_study(self, flows: list[dict], teach_fraction: float = 0.5, epochs: int | None = None) -> dict:
         """Measure what teaching does to false alarms on the user's own benign traffic, honestly:

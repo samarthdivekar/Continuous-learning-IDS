@@ -240,9 +240,10 @@ def process_flows(site: str, flows: list[dict], source: str, detail: bool = Fals
     out = {"window_id": wid, "site": site, "n_flows": len(flows), "n_hosts": res["n_nodes"],
            "n_context": res.get("n_context", 0), "counts": res["counts"], "flagged": flagged,
            "unfamiliar": unfamiliar, "unsure": int(sum(unsure)), "model_version": res["version"],
-           "ignored_non_ip": ignored}
+           "ignored_non_ip": ignored, "infer_ms": res.get("infer_ms")}
     if detail:
         out["flow_ids"], out["labels"], out["unsure_flags"] = ids, res["labels"], [bool(u) for u in unsure]
+        out["confidence"] = res["confidence"]
     return out
 
 
@@ -359,7 +360,8 @@ def live_graph(window_id: int, max_nodes: int = Query(150, ge=5, le=800)):
 
 
 @router.get("/live/site_graph")
-def live_site_graph(site: str, seconds: int = Query(120, ge=5, le=3600), max_nodes: int = Query(150, ge=5, le=800)):
+def live_site_graph(site: str, seconds: int = Query(120, ge=5, le=3600), max_nodes: int = Query(150, ge=5, le=800),
+                    alarms_only: bool = False, min_confidence: float = Query(0.0, ge=0.0, le=1.0)):
     """A site's traffic of the last `seconds` as one graph: the same span the live scorer looks at
     (each chunk is scored inside the site's recent flows), rather than one few-second chunk."""
     site = _site(site)
@@ -368,10 +370,18 @@ def live_site_graph(site: str, seconds: int = Query(120, ge=5, le=3600), max_nod
         wids = select(LiveWindow.id).where(LiveWindow.site == site, LiveWindow.received_at >= since)
         rows = s.scalars(select(LiveFlow).where(LiveFlow.window_id.in_(wids))
                          .order_by(desc(LiveFlow.id)).limit(CONTEXT_MAX_FLOWS)).all()
-    return {"site": site, "seconds": seconds, **_graph_payload(rows, max_nodes)}
+    return {"site": site, "seconds": seconds,
+            **_graph_payload(rows, max_nodes, alarms_only=alarms_only, min_confidence=min_confidence)}
 
 
-def _graph_payload(rows, max_nodes: int) -> dict:
+def _graph_payload(rows, max_nodes: int, alarms_only: bool = False, min_confidence: float = 0.0) -> dict:
+    """alarms_only (War Room): a flow counts as attack only if it raised an ALARM - a confident verdict
+    (the model did not abstain) at or above min_confidence - so the graph and the alarm banner agree.
+    Default: any attack prediction, as before."""
+    def attack(r) -> bool:
+        if r.predicted == "Benign":
+            return False
+        return not alarms_only or (not r.unsure and (r.confidence or 0.0) >= min_confidence)
     if not rows:
         return {"n_nodes": 0, "n_edges": 0, "n_attack_edges": 0, "category_counts": {}, "truncated": False,
                 "nodes": [], "edges": [], "note": "no traffic in this span"}
@@ -385,7 +395,7 @@ def _graph_payload(rows, max_nodes: int) -> dict:
     for r in rows:
         si, di = hosts[r.src_ip], hosts[r.dst_ip]
         out_deg[si] += 1; in_deg[di] += 1; deg[si] += 1; deg[di] += 1
-        is_atk = r.predicted != "Benign"
+        is_atk = attack(r)
         if is_atk:
             atk[si] += 1; atk[di] += 1
         p = pairs.setdefault((si, di), {"flows": 0, "attack_flows": 0, "unfamiliar": 0, "cats": {}})
@@ -400,13 +410,13 @@ def _graph_payload(rows, max_nodes: int) -> dict:
     ip_of = {i: ip for ip, i in hosts.items()}
     cat_counts = {}
     for r in rows:
-        if r.predicted != "Benign":
+        if attack(r):
             cat_counts[r.predicted] = cat_counts.get(r.predicted, 0) + 1
     edges = [{"source": si, "target": di, "flows": p["flows"], "attack_flows": p["attack_flows"],
               "unfamiliar": p["unfamiliar"], "wrong": 0,
               "category": max(p["cats"], key=p["cats"].get) if p["cats"] else "Benign"}
              for (si, di), p in pairs.items() if si in keep and di in keep]
-    n_attack = int(sum(1 for r in rows if r.predicted != "Benign"))
+    n_attack = int(sum(1 for r in rows if attack(r)))
     return {"n_nodes": n, "n_edges": len(rows), "n_attack_edges": n_attack,
             "category_counts": cat_counts, "truncated": n > max_nodes,
             "nodes": [{"id": i, "ip": ip_of[i], "degree": int(deg[i]), "out_degree": int(out_deg[i]),

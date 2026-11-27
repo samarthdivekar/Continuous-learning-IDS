@@ -500,8 +500,12 @@ def create_app(database_url: str | None = None, service=None, load_models: bool 
 
     from src.api.results import router as results_router
     from src.live.routes import router as live_router
+    from src.range.routes import router as range_router      # War Room range (isolated Docker subnet only)
     router.include_router(results_router)
     router.include_router(live_router)
+    router.include_router(range_router)
+    from src.live.warroom_routes import router as warroom_router
+    router.include_router(warroom_router)
     app.include_router(router)
     app.include_router(router, prefix="/api")
 

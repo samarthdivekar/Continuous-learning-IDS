@@ -220,3 +220,78 @@ def live_reset():
 @app.get("/live/model")
 def live_model():
     return svc.live.describe()
+
+
+# ------------------------------------------------------------------ War Room learning acts (src/live/warroom.py)
+class WarRoomWindowsBody(BaseModel):
+    windows: list[dict]          # [{"flows": [...], "labels": [label name or null per flow]}]
+    epochs: int | None = None
+
+
+class SnapshotBody(BaseModel):
+    name: str
+
+
+def _lab():
+    from src.live.warroom import lab_of
+    return lab_of(svc.live)
+
+
+def _label_windows(windows: list[dict]):
+    from src.live.engine import label_id
+    names = svc.live.names
+    return [(w["flows"], [label_id(names, lab) for lab in w["labels"]]) for w in windows]
+
+
+@app.get("/live/meter")
+def live_meter(which: str = "live"):
+    return _lab().meter("shadow" if which == "shadow" else "live")
+
+
+@app.post("/live/shadow")
+def live_shadow(body: WarRoomWindowsBody):
+    try:
+        return _lab().train_shadow(_label_windows(body.windows), epochs=body.epochs or 3)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+
+
+@app.post("/live/shadow/reset")
+def live_shadow_reset():
+    return _lab().reset_shadow()
+
+
+@app.post("/live/bad_update")
+def live_bad_update(body: WarRoomWindowsBody):
+    try:
+        return _lab().bad_update(_label_windows(body.windows), epochs=body.epochs or 3)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+
+
+@app.get("/live/progress")
+def live_progress():
+    return svc.live.progress
+
+
+@app.post("/live/snapshot/save")
+def live_snapshot_save(body: SnapshotBody):
+    try:
+        return svc.live.save_snapshot(body.name)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+
+
+@app.post("/live/snapshot/load")
+def live_snapshot_load(body: SnapshotBody):
+    try:
+        return svc.live.load_snapshot(body.name)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, str(exc))
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+
+
+@app.get("/live/snapshots")
+def live_snapshots():
+    return {"snapshots": svc.live.snapshots()}
