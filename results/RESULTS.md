@@ -20,6 +20,7 @@ Do not edit by hand — rerun the experiments and this script instead.
 | FFNN joint retrain (upper bound, not continual) | 3 | – | 0.993 ± 0.001 | 0.955 ± 0.012 | 1.000 ± 0.000 | 0.03% ± 0.01 | -0.020 |
 | GNN + LwF (published baseline) | 3 | – | 0.753 ± 0.000 | 0.107 ± 0.000 | 0.000 ± 0.000 | 0.02% ± 0.04 | -0.487 |
 | GNN + DER++ (published baseline) | 3 | – | 0.991 ± 0.006 | 0.773 ± 0.073 | 1.000 ± 0.000 | 0.09% ± 0.07 | -0.114 |
+| GNN + A-GEM (published baseline) | 3 | – | 0.876 ± 0.001 | 0.357 ± 0.054 | 0.358 ± 0.310 | 0.23% ± 0.12 | -0.765 |
 | FFNN + host context + EWC + replay | 3 | 100 / 1 | 0.998 ± 0.001 | 0.939 ± 0.009 | 1.000 ± 0.000 | 0.07% ± 0.01 | -0.006 |
 | FFNN + host context, joint retrain | 3 | – | 1.000 ± 0.000 | 0.979 ± 0.014 | 1.000 ± 0.000 | 0.06% ± 0.00 | 0.005 |
 | XGBoost that keeps learning (replay) | 3 | – | 0.992 ± 0.000 | 0.962 ± 0.005 | 1.000 ± 0.000 | 0.04% ± 0.00 | -0.024 |
@@ -114,6 +115,7 @@ Task order: BruteForce → DoS → WebAttack → Infiltration → Botnet → Por
 | FFNN joint retrain (upper bound, not continual) | 4 | – | 0.976 ± 0.001 | 0.896 ± 0.003 | 0.995 ± 0.005 | 0.02% ± 0.01 | -0.013 |
 | GNN + LwF (published baseline) | 5 | – | 0.812 ± 0.000 | 0.112 ± 0.000 | 0.000 ± 0.000 | 0.00% ± 0.00 | -0.424 |
 | GNN + DER++ (published baseline) | 5 | – | 0.975 ± 0.015 | 0.726 ± 0.094 | 0.999 ± 0.001 | 0.15% ± 0.04 | -0.109 |
+| GNN + A-GEM (published baseline) | 5 | – | 0.904 ± 0.001 | 0.300 ± 0.006 | 0.000 ± 0.000 | 0.17% ± 0.05 | -0.731 |
 | FFNN + host context + EWC + replay | 5 | 100 / 1 | 0.987 ± 0.005 | 0.869 ± 0.025 | 0.999 ± 0.001 | 0.03% ± 0.02 | -0.028 |
 | FFNN + host context, joint retrain | 5 | – | 0.995 ± 0.002 | 0.930 ± 0.013 | 0.996 ± 0.004 | 0.00% ± 0.00 | 0.006 |
 | XGBoost that keeps learning (replay) | 5 | – | 0.988 ± 0.001 | 0.907 ± 0.003 | 0.986 ± 0.003 | 0.03% ± 0.02 | -0.031 |

@@ -92,7 +92,7 @@ the previous model's answers) and DER++ (replays old examples together with the 
 **Why it matters.** Examiners expect a new method to be compared with established ones.
 (`scripts/final_chain.ps1`, steps cl17, cl17t)
 
-**Result:** our method wins clearly. On the harder split: ours 0.915, DER++ 0.726, LwF 0.112. LwF forgets each
+**Result:** our method wins clearly. On the harder split: ours 0.915, DER++ 0.726, A-GEM 0.300, LwF 0.112. LwF forgets each
 attack as soon as it learns the next and ends up calling everything normal — a known weakness of that method when
 attack types arrive one at a time. Both were run with their papers' standard settings, not tuned for this data.
 (We kept three runs for the main table instead of five: five would have changed the numbers already rehearsed.)
@@ -126,7 +126,6 @@ attack types arrive one at a time. Both were run with their papers' standard set
 ## What we deliberately did not add (future work)
 
 - **A new dataset** (NetFlow-v2) – needs new downloads, label mapping and tuning; too large for one day.
-- **A-GEM**, a third published baseline – a new algorithm to implement and test.
 - **Experiments on CSE-CIC-IDS2018** for the questions above – the 2018 data (36 GB) is on Samarth's laptop; the
   commands are ready in `scripts/review_chain.ps1` and `scripts/review_chain2.ps1`.
 - **Drift detection without analyst labels** – an open research problem.

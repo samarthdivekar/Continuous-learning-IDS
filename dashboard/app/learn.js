@@ -12,7 +12,7 @@ export async function mount(el) {
       forget the attacks it already knows.</p></div>
       <button class="btn" id="le-reset" title="Forget everything taught here and go back to the model trained on the datasets">⟲ Back to the trained detector</button></div>
     <div class="seg" id="le-sites" role="group" aria-label="traffic source" style="margin-bottom:12px"></div>
-    <div class="row" style="margin-top:0;grid-template-columns:minmax(0,5fr) minmax(0,3fr) minmax(0,4fr)">
+    <div class="row c543" style="margin-top:0">
       <div class="card"><h3><span class="step-n">1</span>Tell it what you saw</h3>
         <p class="sub">for each incident: a real attack, or a false alarm?</p>
         <div id="le-label"></div>

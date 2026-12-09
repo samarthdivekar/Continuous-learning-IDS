@@ -17,7 +17,8 @@
 .row.c2 { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 .row.c2e { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .row.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-@media (max-width: 1100px) { .row.k4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .row.c2, .row.c2e, .row.c3 { grid-template-columns: minmax(0, 1fr); } }
+.row.c543 { grid-template-columns: minmax(0, 5fr) minmax(0, 3fr) minmax(0, 4fr); }
+@media (max-width: 1100px) { .row.k4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .row.c2, .row.c2e, .row.c3, .row.c543 { grid-template-columns: minmax(0, 1fr); } }
 
 .lead { font-size: var(--t-md); color: var(--ink-2); margin: 0 0 var(--s-3); }
 .plain { margin: var(--s-2) 0 0; color: var(--ink-2); }

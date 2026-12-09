@@ -55,6 +55,8 @@ COMPARISONS = [
     ("2017 · temporal", "cicids2017", "multiclass", "continual_temporal", "gnn_derpp", "does EWC + replay beat DER++?"),
     ("2017 · interleaved", "cicids2017", "multiclass", "continual", "gnn_lwf", "does EWC + replay beat LwF?"),
     ("2017 · temporal", "cicids2017", "multiclass", "continual_temporal", "gnn_lwf", "does EWC + replay beat LwF?"),
+    ("2017 · interleaved", "cicids2017", "multiclass", "continual", "gnn_agem", "does EWC + replay beat A-GEM?"),
+    ("2017 · temporal", "cicids2017", "multiclass", "continual_temporal", "gnn_agem", "does EWC + replay beat A-GEM?"),
     ("2017 · temporal, no shortcut features", "cicids2017", "multiclass", "continual_temporal_noshortcut",
      "ffnn_ctx_ewc_replay", "without dst_port, protocol and init-window fields, does the graph still beat context?"),
     ("2017 · temporal, no shortcut features", "cicids2017", "multiclass", "continual_temporal_noshortcut",

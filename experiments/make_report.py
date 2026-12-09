@@ -19,6 +19,7 @@ LABELS = {
     "gnn_joint": "GNN joint retrain (upper bound, not continual)",
     "ffnn_joint": "FFNN joint retrain (upper bound, not continual)",
     "gnn_lwf": "GNN + LwF (published baseline)", "gnn_derpp": "GNN + DER++ (published baseline)",
+    "gnn_agem": "GNN + A-GEM (published baseline)",
     "ffnn_ctx_ewc_replay": "FFNN + host context + EWC + replay", "ffnn_ctx_joint": "FFNN + host context, joint retrain",
     "xgboost_replay": "XGBoost that keeps learning (replay)", "xgboost_joint": "XGBoost joint retrain",
     "xgboost_ctx_replay": "XGBoost + host context (replay)",
