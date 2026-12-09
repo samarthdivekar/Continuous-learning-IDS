@@ -255,7 +255,7 @@ def data_summary(dataset: str = "cicids2017"):
 # "available": false (never a 404), so the tab can show "not run yet" for it while the others render.
 FINAL_RQ1 = ["gnn_ewc_replay", "ffnn_ewc_replay", "ffnn_ctx_ewc_replay", "xgboost_replay", "xgboost_ctx_replay",
              "gnn_joint", "ffnn_ctx_joint", "xgboost_joint"]
-FINAL_RQ3 = ["gnn_ewc_replay", "gnn_replay", "gnn_derpp", "gnn_lwf"]
+FINAL_RQ3 = ["gnn_ewc_replay", "gnn_replay", "gnn_derpp", "gnn_agem", "gnn_lwf"]
 FINAL_ABLATION = ["gnn_ewc_replay", "ffnn_ewc_replay", "ffnn_ctx_ewc_replay"]
 
 

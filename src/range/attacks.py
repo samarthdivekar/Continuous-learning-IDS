@@ -96,6 +96,18 @@ CATALOG: dict[str, Attack] = {a.id: a for a in [
     Attack("stealth_scan", "Slow stealth scan (nmap -T1)", "PortScan", "T1046", "Network Service Discovery",
            "nmap -sS -T1 (one probe every 15 s) on 3 ports of 2 servers - built to slip under thresholds",
            100, (ATTACKER,), (WEB, SSH)),
+    # Real-world reconnaissance the training data never contained (CIC-IDS2017's PortScan is TCP SYN/connect only):
+    # do the detector and the learning loop cope with new scan styles? Recon only, same nmap, same guard.
+    Attack("udp_scan", "UDP service scan (nmap -sU)", "PortScan", "T1046", "Network Service Discovery",
+           "nmap -sU on the 20 most common UDP ports (DNS, SNMP, NTP...) of every server - a scan style absent "
+           "from the training data", 60, (ATTACKER,), tuple(SERVERS)),
+    Attack("host_sweep", "Host discovery sweep (nmap -sn)", "PortScan", "T1018", "Remote System Discovery",
+           "ping-and-probe sweep of every machine in the office (ICMP echo/timestamp, TCP 80/443), the first "
+           "step of most intrusions; no ports are scanned", 20, (ATTACKER,), tuple(SERVERS + WORKSTATIONS)),
+    Attack("version_scan", "Service fingerprinting (nmap -sV)", "PortScan", "T1046",
+           "Network Service Discovery (version detection)",
+           "nmap -sV opens full connections and talks to each service to identify its software and version, "
+           "as attackers do before choosing an exploit", 60, (ATTACKER,), (WEB, SSH)),
     Attack("ssh_bruteforce", "SSH brute force (hydra)", "BruteForce", "T1110", "Brute Force",
            "hydra tries a 181-word password list for user admin on the SSH server (8 at a time)", 120, (ATTACKER,), (SSH,)),
     Attack("slowloris", "Slow HTTP DoS (slowloris)", "DoS", "T1499", "Endpoint Denial of Service",
@@ -127,6 +139,13 @@ def build(attack_id: str) -> list[tuple[str, str]]:
         cmds = [(cname(srcs[0]), f"nmap -sS -T4 -p 1-1000 -n {T}")]
     elif a.id == "stealth_scan":
         cmds = [(cname(srcs[0]), f"nmap -sS -T1 -p 22,80,443 -n --max-retries 0 {T}")]
+    elif a.id == "udp_scan":
+        cmds = [(cname(srcs[0]), f"nmap -sU -T4 --top-ports 20 --max-retries 1 --host-timeout 45s -n {T}")]
+    elif a.id == "host_sweep":
+        # --send-ip: real IP probes; on one L2 segment nmap would otherwise use ARP, which no flow meter sees
+        cmds = [(cname(srcs[0]), f"nmap -sn --send-ip -n {T}")]
+    elif a.id == "version_scan":
+        cmds = [(cname(srcs[0]), f"nmap -sV -T4 --top-ports 20 --version-light -n {T}")]
     elif a.id == "ssh_bruteforce":
         # -t 8 parallel logins, each its own SSH connection; the 181-word list ends with the right password
         cmds = [(cname(srcs[0]), f"hydra -l admin -P /opt/wr/passwords.txt -t 8 -I -V ssh://{tgts[0]}")]
@@ -138,6 +157,8 @@ def build(attack_id: str) -> list[tuple[str, str]]:
         cmds = [(cname(s), f"timeout 20 hping3 -S -p 80 -i u4000 {tgts[0]} 2>&1 | tail -n 3") for s in srcs]
     elif a.id == "webattack":
         cmds = [(cname(srcs[0]), f"python3 -u /opt/wr/webattack.py http://{tgts[0]} 45")]
-    else:   # infiltration
+    elif a.id == "infiltration":
         cmds = [(cname(srcs[0]), f"nmap -sT -T3 -p 1-300 -n {T}")]
+    else:                     # a catalogue entry without a template is refused, never guessed
+        raise KeyError(f"attack {attack_id!r} has no command template")
     return [(check_container(c), cmd) for c, cmd in cmds]

@@ -74,7 +74,7 @@ of the same session (optimistic); *temporal* trains on each attack's earlier tra
   0.962 / 0.907 (interleaved / temporal), 0.966 / 0.933 with per-window host counts: no detectable difference from
   this model. Without the shortcut fields (destination port, protocol, initial window sizes) this model loses
   0.016 and the per-flow networks 0.034–0.053, leaving it ahead of them (indicative, 5 seeds). Published
-  baselines on the same network: DER++ 0.726, LwF 0.112 (temporal).
+  baselines on the same network: DER++ 0.726, A-GEM 0.300, LwF 0.112 (temporal).
 
 ## Known failure modes
 

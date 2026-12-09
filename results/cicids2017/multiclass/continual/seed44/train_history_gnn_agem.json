@@ -1,0 +1,191 @@
+[
+  {
+    "tag": "task0",
+    "seconds": 15.373076438903809,
+    "steps": 970,
+    "final_loss": 4.6900925099180313e-07,
+    "extra": {
+      "buffer": {
+        "1": {
+          "stored": 10,
+          "seen": 19
+        }
+      },
+      "agem_projected_steps": 0
+    }
+  },
+  {
+    "tag": "task1",
+    "seconds": 34.45970678329468,
+    "steps": 700,
+    "final_loss": 0.0003669417928904295,
+    "extra": {
+      "buffer": {
+        "1": {
+          "stored": 10,
+          "seen": 19
+        },
+        "2": {
+          "stored": 10,
+          "seen": 37
+        }
+      },
+      "agem_projected_steps": 315
+    }
+  },
+  {
+    "tag": "task2",
+    "seconds": 9.424022912979126,
+    "steps": 180,
+    "final_loss": 0.0008987117325887084,
+    "extra": {
+      "buffer": {
+        "1": {
+          "stored": 10,
+          "seen": 19
+        },
+        "2": {
+          "stored": 10,
+          "seen": 37
+        },
+        "3": {
+          "stored": 9,
+          "seen": 9
+        }
+      },
+      "agem_projected_steps": 68
+    }
+  },
+  {
+    "tag": "task3",
+    "seconds": 17.413169384002686,
+    "steps": 340,
+    "final_loss": 1.7696070244710427e-06,
+    "extra": {
+      "buffer": {
+        "1": {
+          "stored": 10,
+          "seen": 19
+        },
+        "2": {
+          "stored": 10,
+          "seen": 37
+        },
+        "3": {
+          "stored": 9,
+          "seen": 9
+        },
+        "4": {
+          "stored": 10,
+          "seen": 20
+        }
+      },
+      "agem_projected_steps": 191
+    }
+  },
+  {
+    "tag": "task4",
+    "seconds": 10.27333950996399,
+    "steps": 200,
+    "final_loss": 0.00031380538712255657,
+    "extra": {
+      "buffer": {
+        "1": {
+          "stored": 10,
+          "seen": 19
+        },
+        "2": {
+          "stored": 10,
+          "seen": 37
+        },
+        "3": {
+          "stored": 9,
+          "seen": 9
+        },
+        "4": {
+          "stored": 10,
+          "seen": 20
+        },
+        "5": {
+          "stored": 7,
+          "seen": 7
+        }
+      },
+      "agem_projected_steps": 123
+    }
+  },
+  {
+    "tag": "task5",
+    "seconds": 18.786834239959717,
+    "steps": 380,
+    "final_loss": 0.0003461428277660161,
+    "extra": {
+      "buffer": {
+        "1": {
+          "stored": 10,
+          "seen": 19
+        },
+        "2": {
+          "stored": 10,
+          "seen": 37
+        },
+        "3": {
+          "stored": 9,
+          "seen": 9
+        },
+        "4": {
+          "stored": 10,
+          "seen": 20
+        },
+        "5": {
+          "stored": 7,
+          "seen": 7
+        },
+        "6": {
+          "stored": 10,
+          "seen": 30
+        }
+      },
+      "agem_projected_steps": 230
+    }
+  },
+  {
+    "tag": "task6",
+    "seconds": 9.644700050354004,
+    "steps": 200,
+    "final_loss": 4.338785947766155e-05,
+    "extra": {
+      "buffer": {
+        "1": {
+          "stored": 10,
+          "seen": 19
+        },
+        "2": {
+          "stored": 10,
+          "seen": 37
+        },
+        "3": {
+          "stored": 9,
+          "seen": 9
+        },
+        "4": {
+          "stored": 10,
+          "seen": 20
+        },
+        "5": {
+          "stored": 7,
+          "seen": 7
+        },
+        "6": {
+          "stored": 10,
+          "seen": 30
+        },
+        "7": {
+          "stored": 10,
+          "seen": 16
+        }
+      },
+      "agem_projected_steps": 117
+    }
+  }
+]

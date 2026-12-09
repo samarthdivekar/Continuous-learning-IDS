@@ -71,7 +71,7 @@ split:
 label_mode: multiclass      # multiclass | binary
 
 cl:
-  # standard continual-learning baselines (gnn_lwf, gnn_derpp), the defaults of the original papers, not tuned
+  # standard continual-learning baselines (gnn_lwf, gnn_derpp, gnn_agem: no parameters of its own), the defaults of the original papers, not tuned
   lwf_lambda: 1.0           # Li & Hoiem 2017: weight of the distillation term
   lwf_T: 2.0                # distillation temperature
   der_alpha: 0.5            # Buzzega et al. 2020 (DER++): weight of the logit-matching term

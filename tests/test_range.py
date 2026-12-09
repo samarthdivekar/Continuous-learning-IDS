@@ -48,6 +48,16 @@ def test_every_attack_only_touches_the_range():
         A.build("rm -rf")
 
 
+
+def test_new_recon_acts_are_scans_only():
+    """The real-world recon acts reuse nmap in scan/discovery modes only: no flood, brute-force or exploit tool."""
+    for attack_id in ("udp_scan", "host_sweep", "version_scan"):
+        a = A.CATALOG[attack_id]
+        assert a.category == "PortScan" and a.sources == (A.ATTACKER,)
+        for _, cmd in A.build(attack_id):
+            assert cmd.startswith("nmap ")
+            assert not any(t in cmd for t in ("hping3", "hydra", "httpflood", "slowloris", "webattack", "--script"))
+
 def test_rules_are_rebuilt_from_a_checked_address():
     specs = C.rule_specs("block_source", "10.89.0.100")
     assert {c for c, _, _ in specs} == {A.cname(s) for s in A.SERVERS}

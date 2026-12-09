@@ -19,6 +19,7 @@ const M = {
   gnn_replay:          { label: "GNN + replay only", v: "--m-gnn-replay" },
   gnn_derpp:           { label: "GNN + DER++ (published)", v: "--m-gnn-ewc" },
   gnn_lwf:             { label: "GNN + LwF (published)", v: "--m-gnn-naive" },
+  gnn_agem:            { label: "GNN + A-GEM (published)", v: "--m-ffnn" },
   gnn_naive:           { label: "GNN (graph)", v: "--m-ours" },
   ffnn_naive:          { label: "Per-flow network", v: "--m-ffnn" },
   xgboost_static:      { label: "XGBoost", v: "--m-xgb" },
@@ -29,7 +30,7 @@ const lab = (m) => M[m]?.label || m;
 const SHORT = { gnn_ewc_replay: "GNN (ours)", ffnn_ewc_replay: "Per-flow NN", ffnn_ctx_ewc_replay: "Per-flow NN + counts",
   xgboost_replay: "XGBoost (replay)", xgboost_ctx_replay: "XGBoost + counts", gnn_joint: "GNN, all data",
   ffnn_ctx_joint: "Per-flow + counts, all data", xgboost_joint: "XGBoost, all data", gnn_replay: "GNN replay only",
-  gnn_derpp: "DER++", gnn_lwf: "LwF" };
+  gnn_derpp: "DER++", gnn_agem: "A-GEM", gnn_lwf: "LwF" };
 const short = (m) => SHORT[m] || lab(m);
 const col = (m) => css(M[m]?.v || "--muted");
 const cell = (m) => `<span class="model-cell"><span class="swatch" style="background:${col(m)}"></span>${esc(lab(m))}</span>`;
@@ -177,8 +178,8 @@ function shortcut(sec, deg) {
 
 function rq3(sec) {
   showChart("fq-rq3-c", !!sec?.available);
-  if (!sec?.available) { $("#fq-rq3-t", root).innerHTML = notYet("The LwF / DER++ runs"); return; }
-  const models = ["gnn_ewc_replay", "gnn_replay", "gnn_derpp", "gnn_lwf"];
+  if (!sec?.available) { $("#fq-rq3-t", root).innerHTML = notYet("The LwF / DER++ / A-GEM runs"); return; }
+  const models = ["gnn_ewc_replay", "gnn_replay", "gnn_derpp", "gnn_agem", "gnn_lwf"];
   const v = (s, m) => sec[s]?.find((r) => r.model === m);
   mount($("#fq-rq3-c", root), { type: "bar", data: { labels: models.map(short), datasets: [
     { label: "interleaved", data: models.map((m) => v("interleaved", m)?.macro_f1 ?? null), backgroundColor: models.map((m) => col(m)), borderRadius: 5 },

@@ -985,18 +985,19 @@ as well. Host counts degrade more gently.
 scores 0.882 ± 0.029 on the temporal split (5 seeds) against 0.915: −0.033, not a detectable difference.
 
 **RQ3 · Published continual-learning baselines** on the same graph network, with their papers' default settings,
-not tuned (`gnn_lwf`, `gnn_derpp`):
+not tuned (`gnn_lwf`, `gnn_derpp`, `gnn_agem`):
 
 | Method | Interleaved (3 seeds) | Temporal (5 seeds) | Retention |
 |---|---|---|---|
 | **EWC + replay (ours)** | **0.964 ± 0.020** | **0.915 ± 0.031** | 1.000 / 0.998 |
 | Replay only | 0.948 ± 0.016 | 0.848 ± 0.089 | 1.000 / 0.994 |
 | DER++ | 0.773 ± 0.073 | 0.726 ± 0.094 | 1.000 / 0.999 |
+| A-GEM | 0.357 ± 0.054 | 0.300 ± 0.006 | 0.358 / 0.000 |
 | LwF | 0.107 ± 0.000 | 0.112 ± 0.000 | 0.000 / 0.000 |
 
 Ours is ahead of DER++ (+0.189 temporal, indicative) and far ahead of LwF. LwF learns each attack from new data only,
 forgets the previous one immediately and ends up calling all traffic benign on every seed, the known failure of
-distillation-only methods when classes arrive one at a time.
+distillation-only methods when classes arrive one at a time. A-GEM (gradient projection against the replay memory, no parameters of its own) ends barely above plain retraining (0.357 vs 0.289 interleaved, 0.300 vs 0.263 temporal; ours +0.61, indicative): projecting gradients keeps the shared layers from hurting stored windows, but does not stop the output layer drifting to the newest class, the known weakness of A-GEM when classes arrive one at a time.
 
 **What the final experiments change.** The contribution is the continual-learning loop (replay, drift-triggered
 retraining behind a safety gate, the analyst layer), and it works with more than one model inside it: on attacks it
@@ -1040,7 +1041,7 @@ per-flow models on CIC-IDS2017 is matched by host counts (RQ1b).
   prevented two replay-only collapses, but the paired difference is not detectable (§2). The replay-budget sweep (§2) shows replay alone is
   flat from five stored windows per category on the interleaved split; it was not repeated on the temporal one.
 * **Experiments not run.** The 5-seed re-run of the interleaved task-sequence table (it keeps three seeds), the
-  §9 questions on CSE-CIC-IDS2018 (commands ready in `scripts/review_chain.ps1` / `review_chain2.ps1`), A-GEM, and a
+  §9 questions on CSE-CIC-IDS2018 (commands ready in `scripts/review_chain.ps1` / `review_chain2.ps1`) and a
   NetFlow-v2 dataset. Nothing they would produce is claimed anywhere.
 * **Small test classes.** WebAttack has 24 test flows and Botnet 73 in CIC-IDS2017; per-category numbers
   for them are noisy (one flow = 1–4 %).

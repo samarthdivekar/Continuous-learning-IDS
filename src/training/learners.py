@@ -70,6 +70,9 @@ MODEL_SPECS = {
     # defaults (configs/default.yaml: cl), not tuned here.
     "gnn_lwf":             {"family": "gnn", "ewc": False, "replay": False, "lwf": True},
     "gnn_derpp":           {"family": "gnn", "ewc": False, "replay": True, "der": True},
+    # A-GEM (Chaudhry et al., 2019): the replay buffer is a constraint, not extra loss. A step that would raise the
+    # loss on stored windows is projected so it does not; no hyper-parameters of its own.
+    "gnn_agem":            {"family": "gnn", "ewc": False, "replay": True, "agem": True},
     "xgboost_replay":      {"family": "xgb", "xgb_mode": "replay"},
     "xgboost_joint":       {"family": "xgb", "xgb_mode": "joint"},
     "xgboost_ctx_replay":  {"family": "xgb", "xgb_mode": "replay", "ctx": True},
@@ -242,6 +245,30 @@ class _TorchLearner(BaseLearner):
         torch.nn.utils.clip_grad_norm_(self.model.parameters(), self.cfg["train"]["grad_clip"])
         self.optimizer.step()
 
+    def _agem_step(self, loss: torch.Tensor, ref_loss: torch.Tensor | None) -> bool:
+        """A-GEM (Chaudhry et al., 2019): g = grad(loss), g_ref = grad(ref_loss) on replayed memory. If
+        g . g_ref < 0 the step would raise the memory loss, so g is replaced by g - (g.g_ref / |g_ref|^2) g_ref.
+        Returns True if the gradient was projected."""
+        params = [p for p in self.model.parameters() if p.requires_grad]
+        self.optimizer.zero_grad(set_to_none=True)
+        g_ref = None
+        if ref_loss is not None and ref_loss.requires_grad:
+            g_ref = torch.autograd.grad(ref_loss, params, allow_unused=True)
+        loss.backward()
+        projected = False
+        if g_ref is not None:
+            pairs = [(p.grad, r) for p, r in zip(params, g_ref) if p.grad is not None and r is not None]
+            dot = sum((g * r).sum() for g, r in pairs)
+            ref2 = sum((r * r).sum() for _, r in pairs)
+            if pairs and float(dot) < 0 and float(ref2) > 0:
+                coef = dot / ref2
+                for g, r in pairs:
+                    g.sub_(coef * r)
+                projected = True
+        torch.nn.utils.clip_grad_norm_(self.model.parameters(), self.cfg["train"]["grad_clip"])
+        self.optimizer.step()
+        return projected
+
     def _check_finite(self, loss: torch.Tensor, tag: str) -> None:
         if not torch.isfinite(loss):
             raise FloatingPointError(
@@ -357,7 +384,8 @@ class GNNLearner(_TorchLearner):
                 p_.requires_grad_(False)
         ccfg = self.cfg.get("cl") or {}
         self.model.train()
-        steps, last = 0, float("nan")
+        steps, last, n_projected = 0, float("nan"), 0
+        agem = bool(self.spec.get("agem"))
         for _ in range(epochs):
             for gi in self.rng.permutation(len(train_graphs)):
                 for sub in iter_training_subgraphs(self._augment(train_graphs[gi]), ns, self.rng):
@@ -379,13 +407,20 @@ class GNNLearner(_TorchLearner):
                                 replay_loss = replay_loss + float(ccfg.get("der_alpha", 0.5)) * self._der_loss(
                                     stored, replayed)
                     penalty = self.ewc.penalty() if self.ewc is not None else 0.0
-                    total = loss + rcfg["replay_weight"] * replay_loss + penalty
-                    self._check_finite(total, tag)
-                    self._step(total)
+                    if agem:                     # memory constrains the step instead of adding to the loss
+                        total = loss + penalty
+                        self._check_finite(total, tag)
+                        n_projected += self._agem_step(total, replay_loss)
+                    else:
+                        total = loss + rcfg["replay_weight"] * replay_loss + penalty
+                        self._check_finite(total, tag)
+                        self._step(total)
                     steps += 1
                     last = float(total.detach())
 
         extra = self.finalize(graphs, tag) if finalize else {"finalized": False}
+        if agem:
+            extra["agem_projected_steps"] = n_projected
         stats = LearnStats(tag, time.time() - t0, steps, last, extra)
         self.history.append(stats.__dict__)
         return stats
