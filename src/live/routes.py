@@ -68,7 +68,7 @@ def _ml(method: str, path: str, body: dict | None = None, params: dict | None = 
             from src.live.engine import label_id
             names = live.names
             return live.adapt([(w["flows"], [label_id(names, lab) for lab in w["labels"]]) for w in body["windows"]],
-                              epochs=body.get("epochs"), holdout=body.get("holdout"))
+                              epochs=body.get("epochs"), holdout=body.get("holdout"), lr_scale=body.get("lr_scale"))
         if path == "/live/reset":
             return live.reset()
         if path == "/live/explain":
@@ -804,6 +804,7 @@ class AdaptIn(BaseModel):
     site: str | None = None
     epochs: int | None = Field(default=None, ge=1, le=20)
     max_windows: int = Field(default=200, ge=1, le=500)      # capture chunks to draw labels from (newest first)
+    lr_scale: float | None = Field(default=None, gt=0, le=1)   # gentler (smaller) steps; the gate still decides
 
 
 @router.post("/live/adapt")
@@ -835,7 +836,8 @@ def live_adapt(body: AdaptIn):
                                       for r in part], "labels": labels})
             holdout.append(hold)
             used += [r.id for r in part if r.analyst_label is not None]
-    res = _ml("POST", "/live/adapt", {"windows": windows, "epochs": body.epochs, "holdout": holdout})
+    res = _ml("POST", "/live/adapt", {"windows": windows, "epochs": body.epochs, "holdout": holdout,
+                                       "lr_scale": body.lr_scale})
     if res.get("accepted"):
         # by window, not by flow id: thousands of ids in one IN (...) exceed SQLite's variable limit
         with Session() as s:

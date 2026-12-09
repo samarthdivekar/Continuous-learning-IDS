@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GNN-IDS War Room</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23d62f2f'/%3E%3Ccircle cx='12' cy='12' r='5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../fonts/fonts.css">
+  <link rel="stylesheet" href="warroom.css">
+  <!-- offline: local copy of d3 (no CDN at demo time) -->
+  <script src="../vendor/d3.min.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="dot-live"></span>GNN-IDS <b>WAR ROOM</b><span class="sub">blue team · range 10.89.0.0/24</span></div>
+    <div class="stat"><span class="k">flows / s</span><span class="v" id="c-rate">–</span></div>
+    <div class="stat"><span class="k">flows scored</span><span class="v" id="c-flows">–</span></div>
+    <div class="stat"><span class="k">ms per graph</span><span class="v" id="c-ms">–</span></div>
+    <div class="stat"><span class="k">capture → verdict</span><span class="v" id="c-lat">–</span></div>
+    <div class="stat"><span class="k">drift (ADWIN)</span><span class="v" id="c-drift"><span class="pill">–</span></span></div>
+    <div class="stat"><span class="k">model</span><span class="v" id="c-model">–</span></div>
+    <div class="stat"><span class="k">alarm = confidence ≥</span><span class="v"><select id="c-thr" title="Only attack verdicts at or above this confidence raise an alarm (stopwatch and incidents)">
+      <option value="0">any</option><option value="0.5">0.5</option><option value="0.7">0.7</option><option value="0.8">0.8</option><option value="0.9">0.9</option></select></span></div>
+    <div class="tools">
+      <button id="b-sound" class="ghost" title="Alarm sound on new incidents">🔇 sound off</button>
+      <a class="ghost" href="../attacker/" target="_blank" rel="noopener">Attacker ↗</a>
+      <a class="ghost" href="../">Console</a>
+      <span id="clock" class="clock">--:--:--</span>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden>
+    <span class="siren">●</span>
+    <span id="banner-text">ALARM</span>
+    <span id="banner-mitre" class="mitre"></span>
+  </div>
+
+  <main class="grid">
+    <section class="card graph-card" data-card="graph">
+      <div class="card-h"><h2>Live network</h2><span class="hint" id="g-hint">hosts = dots · connections = lines · red = alarm</span><span class="size" title="Full width / half width">⇔</span><span class="grip" title="Drag to move this panel">⋮⋮</span></div>
+      <svg id="graph" role="img" aria-label="Live network graph of the range"></svg>
+      <div class="legend" id="legend"></div>
+      <div class="graph-tools"><button id="g-fit" title="Re-centre the graph">Re-centre</button><button id="g-shake" title="Re-run the layout">Re-layout</button></div>
+      <div id="peace" class="peace" hidden>ALL CLEAR · no alarms in the last minute</div>
+    </section>
+
+    <section class="card watch-card" data-card="watch">
+      <div class="card-h"><h2>Time to detect</h2><span class="hint" id="w-name">no attack yet</span><span class="size" title="Full width / half width">⇔</span><span class="grip" title="Drag to move this panel">⋮⋮</span></div>
+      <div class="watch" id="watch">00.0<small>s</small></div>
+      <div class="watch-sub" id="watch-sub">The stopwatch starts when the attacker launches and stops at the first alarm on its traffic.</div>
+      <div class="runs" id="runs"></div>
+    </section>
+
+    <section class="card inc-card" data-card="inc">
+      <div class="card-h"><h2>Incident</h2><span class="hint" id="i-count"></span><span class="size" title="Full width / half width">⇔</span><span class="grip" title="Drag to move this panel">⋮⋮</span></div>
+      <div id="incident"><div class="empty">No incident. The detector has raised no alarm on the range in the last 5 minutes.</div></div>
+    </section>
+
+    <section class="card meter-card" data-card="meter">
+      <div class="card-h"><h2>Memory meter</h2><span class="hint" id="m-hint">recall per attack class on held-out recorded attacks</span><span class="size" title="Full width / half width">⇔</span><span class="grip" title="Drag to move this panel">⋮⋮</span></div>
+      <div class="meter-legend"><span class="sw ours"></span>Ours: replay + EWC (deployed) <span class="sw naive"></span>Naive retraining (shadow, never deployed) <span class="sw prev"></span>before the last update</div>
+      <div id="meter" class="meter"><div class="empty">Loading…</div></div>
+    </section>
+
+    <section class="card learn-card" data-card="learn">
+      <div class="card-h"><h2>Continual learning</h2><span class="hint" id="l-status"></span><span class="size" title="Full width / half width">⇔</span><span class="grip" title="Drag to move this panel">⋮⋮</span></div>
+      <div class="acts">
+        <button id="a-normal" class="act">Mark range traffic normal<small>last 5 min, attackers excluded</small></button>
+        <button id="a-label" class="act">Label last attack<small id="a-label-sub">its class, from ground truth</small></button>
+        <button id="a-teach" class="act primary">Teach new attack<small>replay + EWC, safety-checked</small></button>
+        <button id="a-naive" class="act warn">Naive retrain (comparison)<small>same labels, no replay / EWC</small></button>
+        <button id="a-bad" class="act danger">Push bad update<small>new attack only, no replay</small></button>
+      </div>
+      <div class="progress" id="progress" hidden><div class="bar"><span id="p-fill"></span></div><span id="p-text"></span></div>
+      <div id="result" class="result"></div>
+    </section>
+  </main>
+
+  <div id="verdict" class="verdict" hidden>
+    <div class="verdict-box">
+      <div class="v-title" id="v-title">UPDATE REJECTED</div>
+      <div class="v-sub" id="v-sub"></div>
+      <button class="ghost" id="v-close">Close</button>
+    </div>
+  </div>
+  <div id="toast" class="toast" hidden></div>
+  <script type="module" src="warroom.js"></script>
+</body>
+</html>

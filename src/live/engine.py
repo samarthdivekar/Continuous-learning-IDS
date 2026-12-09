@@ -312,7 +312,7 @@ class LiveEngine:
                 "attack_recall": float((yp[~benign] == yt[~benign]).mean()) if (~benign).any() else 1.0,
                 "recall_per_category": recall, "n_flows": int(len(yt))}
 
-    def _clone(self):
+    def _clone(self, lr_scale: float | None = None):
         """A trainable copy of the live learner. Learning runs on the copy while the live one keeps
         scoring sensor traffic; the copy replaces it only if it passes the gate."""
         svc, data = self.svc, self.svc.data
@@ -321,7 +321,7 @@ class LiveEngine:
                              node_in=node_in)
         clone.restore_state(self.learner.snapshot_state())      # replay graphs are shared by reference
         for group in clone.optimizer.param_groups:              # fine-tuning, not training from scratch
-            group["lr"] = clone.lr * LIVE_LR_SCALE
+            group["lr"] = clone.lr * (lr_scale or LIVE_LR_SCALE)
         return clone
 
     @staticmethod
@@ -355,7 +355,7 @@ class LiveEngine:
         return reasons
 
     def adapt(self, windows: list[tuple[list[dict], list[int | None]]], epochs: int | None = None,
-              holdout: list[list[int]] | None = None) -> dict:
+              holdout: list[list[int]] | None = None, lr_scale: float | None = None) -> dict:
         """Learn from labelled live windows: [(flows, label id per flow or None)].
 
         Gated three ways, all measured on data the update did not train on; any failure rolls it back:
@@ -380,7 +380,7 @@ class LiveEngine:
                 hold = [holdout[i] if i < len(holdout) else [] for i in keep]
                 if not graphs:
                     return {"accepted": False, "reason": "no labelled flows", "version": version}
-                clone = self._clone()
+                clone = self._clone(lr_scale)
                 # the weights this update starts from (the War Room's naive comparison starts from the same)
                 self.last_base_model = {k: v.detach().clone() for k, v in self.learner.model.state_dict().items()}
             n_labelled = int(sum(int(g.label_mask.sum()) for g in graphs))
@@ -424,7 +424,7 @@ class LiveEngine:
                 rec = {"accepted": accepted, "version": self.version, "windows": len(graphs),
                        "at": datetime.now(timezone.utc).isoformat(),
                        "labelled_flows": n_labelled, "seconds": round(time.time() - t0, 1),
-                       "epochs_kept": epochs_kept, "epochs_max": max_epochs,
+                       "epochs_kept": epochs_kept, "epochs_max": max_epochs, "lr_scale": lr_scale or LIVE_LR_SCALE,
                        "old_attacks_before": before, "old_attacks_after": after,
                        "site_holdout": None if not n_hold else
                        {"n_flows": n_hold, "fpr_before": site_before, "fpr_after": site_after},

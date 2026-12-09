@@ -9,4 +9,4 @@ RUN apk add --no-cache --repository=https://dl-cdn.alpinelinux.org/alpine/edge/t
 RUN adduser -D -s /bin/sh admin && echo 'admin:dragon' | chpasswd \
  && ssh-keygen -A \
  && sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication yes/; s/^#\?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
-COPY webapp.py slowloris.py webattack.py passwords.txt /opt/wr/
+COPY webapp.py slowloris.py webattack.py httpflood.py passwords.txt /opt/wr/

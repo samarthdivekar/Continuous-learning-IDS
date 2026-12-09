@@ -114,6 +114,9 @@ def mark_normal(body: MarkNormalIn):
 class LabelRunIn(BaseModel):
     run_id: str
     label: str | None = Field(default=None, max_length=32)    # default: the attack's class
+    # an analyst labels a sample, not every flow: a few hundred labels teach the attack without pushing the
+    # model so far that it forgets an old class (5,000 scan labels at once cost Botnet 18 recall points)
+    max_flows: int | None = Field(default=400, ge=1, le=200_000)
 
 
 @router.post("/label_run")
@@ -129,27 +132,36 @@ def label_run(body: LabelRunIn):
     start = datetime.fromisoformat(run["launched_at"])
     end = (datetime.fromisoformat(run["ended_at"]) if run["ended_at"] else datetime.now(timezone.utc)) + timedelta(seconds=60)
     srcs = run["sources"]
+    import random
+    from src.live.routes import _chunks
     with _app().state.Session() as s:
         wids = select(LiveWindow.id).where(LiveWindow.site == A.SITE, LiveWindow.received_at >= start,
                                            LiveWindow.received_at <= end)
-        n = s.execute(update(LiveFlow).where(LiveFlow.window_id.in_(wids),
-                                             or_(LiveFlow.src_ip.in_(srcs), LiveFlow.dst_ip.in_(srcs)))
-                      .values(analyst_label=label, labelled_by="war-room", labelled_at=datetime.now(timezone.utc),
-                              used_for_learning=False)).rowcount
+        ids = s.scalars(select(LiveFlow.id).where(LiveFlow.window_id.in_(wids),
+                                                  or_(LiveFlow.src_ip.in_(srcs), LiveFlow.dst_ip.in_(srcs)))).all()
+        total = len(ids)
+        if body.max_flows and total > body.max_flows:
+            ids = sorted(random.Random(0).sample(list(ids), body.max_flows))   # an even sample over the whole run
+        n = 0
+        for part in _chunks(list(ids)):
+            n += s.execute(update(LiveFlow).where(LiveFlow.id.in_(part))
+                           .values(analyst_label=label, labelled_by="war-room", labelled_at=datetime.now(timezone.utc),
+                                   used_for_learning=False)).rowcount
         s.commit()
-    return {"labelled": int(n), "label": label, "run_id": body.run_id}
+    return {"labelled": int(n), "of": total, "label": label, "run_id": body.run_id}
 
 
 # ------------------------------------------------------------------ learning acts
 class LearnIn(BaseModel):
     minutes: float = Field(default=30, gt=0, le=240)
     epochs: int | None = Field(default=None, ge=1, le=20)
+    lr_scale: float | None = Field(default=None, gt=0, le=1)
 
 
 @router.post("/teach")
 def teach(body: LearnIn):
     from src.live.routes import AdaptIn, live_adapt
-    return live_adapt(AdaptIn(site=A.SITE, epochs=body.epochs))
+    return live_adapt(AdaptIn(site=A.SITE, epochs=body.epochs, lr_scale=body.lr_scale))
 
 
 @router.post("/naive")

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GNN-IDS Attacker</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23000'/%3E%3Cpath d='M6 8l4 4-4 4M12 16h6' stroke='%23ff3b3b' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../fonts/fonts.css">
+  <link rel="stylesheet" href="attacker.css">
+</head>
+<body>
+  <header>
+    <div class="brand">RED TEAM <span>· War Room range 10.89.0.0/24 · isolated, no route out</span></div>
+    <div class="range"><span id="r-state">range: …</span>
+      <button id="r-up">Start / restart range</button><button id="r-down" class="dim">Stop range</button></div>
+  </header>
+  <p class="guard">Attacks run only from the attacker containers against range hosts. Any other target is refused by the server.</p>
+  <section id="menu" class="menu"></section>
+  <section class="term-wrap">
+    <div class="term-head"><span id="t-title">no attack launched</span><span id="t-state"></span></div>
+    <pre id="term" class="term" aria-live="polite"></pre>
+  </section>
+  <script type="module" src="attacker.js"></script>
+</body>
+</html>

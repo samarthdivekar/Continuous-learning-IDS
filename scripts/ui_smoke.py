@@ -113,6 +113,29 @@ def main() -> int:
                     failures += [f"{where}: {x}" for x in probs]
                     print(f"{'FAIL' if probs else 'ok  '} {where}")
             ctx.close()
+        # War Room (projector page, 1920x1080) and the Attacker page (desktop + phone): standalone pages
+        standalone = [("war room", "/warroom/", {"viewport": {"width": 1920, "height": 1080}}, "#meter .mrow"),
+                      ("attacker", "/attacker/", {"viewport": {"width": 1440, "height": 900}}, ".atk"),
+                      ("attacker phone", "/attacker/", p.devices["iPhone 13"], ".atk")]
+        for name, path, opts, must in standalone:
+            ctx = browser.new_context(**opts)
+            page = ctx.new_page()
+            errs: list = []
+            page.on("pageerror", lambda e: errs.append(f"uncaught error: {e}"))
+            page.on("console", lambda m: m.type == "error" and "net::ERR_" not in m.text and errs.append(f"console error: {m.text}"))
+            page.on("requestfailed", lambda r: errs.append(f"request failed: {r.url.replace(BASE, '')}"))
+            page.goto(f"{BASE}{path}")
+            page.wait_for_timeout(max(args.wait, 6000))
+            if page.locator(must).count() == 0:
+                errs.append(f"{must} never rendered")
+            if page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") > 1:
+                errs.append("document wider than the viewport")
+            if page.evaluate("[...document.scripts].some(s => s.src && !s.src.startsWith(location.origin))"):
+                errs.append("loads a script from another origin (must work offline)")
+            checked += 1
+            failures += [f"[{name}] {path}: {x}" for x in errs]
+            print(f"{'FAIL' if errs else 'ok  '} [{name}] {path}")
+            ctx.close()
         browser.close()
     print(f"\n{checked} page loads checked, model service {'down' if ml_down else 'up'}; {len(failures)} problem(s)")
     for f in failures:
